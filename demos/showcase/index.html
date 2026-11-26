@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>デモのご紹介｜スポットDX開発室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAFAF9;--ink:#1D1D1F;--primary:#2C3038;--accent:#2E4260;--muted:#6B6B6B;
+  --line:#E4E3E0;--soft:#F5F5F3;--accent-soft:#EDF0F4;--accent-line:#DCE1E8;
+  --pane:630px;--rail:44px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans JP',sans-serif;font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #648ab7;outline-offset:2px}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100vh;min-height:560px}
+
+/* ヘッダー */
+.top{display:flex;align-items:center;gap:28px;padding:16px 28px 14px;border-bottom:1px solid var(--line)}
+.brand{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap;padding-right:28px;border-right:1px solid var(--line);line-height:1.2}
+.brand small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:400;font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:0}
+.heading{min-width:0;flex:1}
+.heading h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+.heading p{margin:2px 0 0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;gap:8px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line);background:#fff;border-radius:6px;font-size:13px;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:#c9c8c4}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#253752}
+.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+.btn svg{width:14px;height:14px;flex-shrink:0}
+
+/* デモ切替 */
+.tabs{display:flex;gap:2px;padding:0 28px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tab{position:relative;border:0;background:none;padding:12px 18px 11px;text-align:left;white-space:nowrap;color:var(--muted)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab[aria-selected=true]::after{content:'';position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--accent)}
+.tab-label{display:block;font-size:14px;font-weight:500;line-height:1.4}
+.tab[aria-selected=true] .tab-label{font-weight:600}
+.badge{display:inline-block;font-size:11px;line-height:1;padding:4px 7px 3px;border-radius:3px;margin-top:5px;letter-spacing:.02em}
+.badge.record{background:var(--accent-soft);color:var(--accent)}
+.badge.draft{border:1px dashed var(--accent);color:var(--accent);background:#fff;padding:3px 6px 2px}
+
+/* 本体 */
+.body{display:grid;grid-template-columns:1fr var(--pane);min-height:0;transition:grid-template-columns .22s ease}
+.body.collapsed{grid-template-columns:1fr var(--rail)}
+.stage-wrap{padding:18px 20px 20px 28px;min-width:0;min-height:0;display:flex}
+.stage{position:relative;flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stage.draft{border-style:dashed;border-color:#9AA6B6}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.stage iframe[hidden]{display:none}
+.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--soft);text-align:center;padding:40px}
+.placeholder[hidden]{display:none}
+.placeholder b{font-size:20px;font-weight:600}
+.placeholder p{margin:0;color:var(--muted);font-size:14px}
+.placeholder code{font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:4px;padding:3px 8px}
+
+/* 右ペイン */
+.pane{border-left:1px solid var(--line);min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.pane-head{display:flex;align-items:center;justify-content:flex-end;padding:10px 12px 0}
+.toggle{border:0;background:none;display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;padding:6px 8px;border-radius:5px}
+.toggle:hover{background:var(--soft);color:var(--ink)}
+.toggle svg{width:14px;height:14px;transition:transform .22s ease}
+.pane-body{overflow-y:auto;padding:4px 24px 24px 24px;flex:1}
+.collapsed .pane-body{display:none}
+.collapsed .pane-head{justify-content:center;padding:10px 0}
+.collapsed .toggle-text{display:none}
+.collapsed .toggle svg{transform:rotate(180deg)}
+.rail-label{display:none}
+.collapsed .rail-label{display:block;writing-mode:vertical-rl;font-size:12px;color:var(--muted);margin:8px auto 0;letter-spacing:.1em;cursor:pointer;border:0;background:none;padding:6px 0}
+.pane h2{font-size:19px;line-height:1.45;font-weight:600;margin:10px 0 4px;letter-spacing:-.01em}
+.context{font-size:12px;color:var(--muted);margin:0}
+.draft-note{margin:16px 0 0;padding:12px 14px;border:1px dashed var(--accent);border-radius:6px;background:#fff;font-size:12.5px;line-height:1.75}
+.draft-note b{display:block;color:var(--accent);font-size:13px;margin-bottom:2px}
+.pane section{margin-top:22px}
+.pane h3{font-size:12px;font-weight:600;color:var(--accent);margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.aim{margin:0;font-size:14px;line-height:1.8}
+.pane ul{list-style:none;margin:0;padding:0}
+.pane li{position:relative;padding:5px 0 5px 16px;font-size:13.5px;line-height:1.7}
+.pane li::before{content:'';position:absolute;left:2px;top:14px;width:5px;height:5px;background:var(--accent);border-radius:1px}
+.scope li::before{background:none;border:1px solid var(--accent)}
+.note{margin:22px 0 0;font-size:12px;line-height:1.8;color:var(--muted)}
+.hint{margin:20px 0 0;font-size:11.5px;color:var(--muted)}
+kbd{font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 5px;background:#fff}
+.error{margin:0;padding:8px 28px;background:#FBF3E4;color:#6B4E16;font-size:12.5px;border-bottom:1px solid #EEDDBB}
+.error[hidden]{display:none}
+
+@media (max-width:900px){
+  .app{height:auto}
+  .top{flex-wrap:wrap;padding:14px 16px;gap:12px}
+  .brand{border:0;padding:0}
+  .heading p{white-space:normal}
+  .tabs{padding:0 8px}
+  .body,.body.collapsed{grid-template-columns:1fr}
+  .stage-wrap{padding:12px 16px;height:70vh}
+  .pane{border-left:0;border-top:1px solid var(--line)}
+  .collapsed .pane-body{display:block}
+  .pane-head,.rail-label{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">スポットDX開発室<small>Lastmile</small></div>
+    <div class="heading">
+      <h1 id="title">デモのご紹介</h1>
+      <p id="intro"></p>
+    </div>
+    <div class="actions">
+      <a class="btn" id="back" href="../../index.html#8">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>資料に戻る</a>
+      <a class="btn primary" id="open-tab" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4"/></svg>別タブで全画面表示</a>
+    </div>
+  </header>
+  <p class="error" id="error" role="status" hidden></p>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="デモの切替"></nav>
+  <div class="body" id="body">
+    <div class="stage-wrap">
+      <div class="stage" id="stage" role="tabpanel" aria-labelledby="">
+        <div class="placeholder" id="placeholder" hidden>
+          <b>このデモは準備中です</b>
+          <p>公開の準備ができしだい、ここに表示されます。</p>
+          <code id="placeholder-path"></code>
+        </div>
+      </div>
+    </div>
+    <aside class="pane" id="pane" aria-label="デモの説明">
+      <div class="pane-head">
+        <button class="toggle" id="toggle" aria-expanded="true" aria-controls="pane-body">
+          <span class="toggle-text">説明を閉じる</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+        </button>
+      </div>
+      <button class="rail-label" id="rail" tabindex="-1">説明を開く</button>
+      <div class="pane-body" id="pane-body"></div>
+    </aside>
+  </div>
+</div>
+
+<script src="demo-library.js"></script>
+<script>
+(function () {
+  'use strict';
+  var params = new URLSearchParams(location.search);
+  var rawClient = (params.get('client') || '').trim();
+  var clientKey = /^[a-z0-9_-]{1,40}$/i.test(rawClient) ? rawClient.toLowerCase() : '';
+  var $ = function (id) { return document.getElementById(id); };
+
+  function loadClient(name, done) {
+    window.SHOWCASE_CLIENT = undefined;
+    var s = document.createElement('script');
+    s.src = 'clients/' + name + '.js';
+    s.onload = function () { done(window.SHOWCASE_CLIENT || null); };
+    s.onerror = function () { done(null); };
+    document.head.appendChild(s);
+  }
+
+  function start() {
+    if (!clientKey || clientKey === 'default') {
+      if (rawClient && !clientKey) showError('指定された顧客設定「' + rawClient + '」は使えない名前のため、標準の表示にしています。');
+      return loadClient('default', function (c) { render(c || { demos: [] }, ''); });
+    }
+    loadClient(clientKey, function (c) {
+      if (c && c.demos) return render(c, clientKey);
+      showError('顧客設定 clients/' + clientKey + '.js を読み込めなかったため、標準の表示にしています。');
+      loadClient('default', function (d) { render(d || { demos: [] }, ''); });
+    });
+  }
+
+  function showError(msg) { var e = $('error'); e.textContent = msg; e.hidden = false; }
+
+  // ライブラリの標準説明に、顧客設定の項目を上書きする
+  function resolve(entry) {
+    if (typeof entry === 'string') entry = { id: entry };
+    var lib = (window.SHOWCASE_LIBRARY || {})[entry.id] || {};
+    var d = {};
+    Object.keys(lib).forEach(function (k) { d[k] = lib[k]; });
+    Object.keys(entry).forEach(function (k) { d[k] = entry[k]; });
+    d.label = d.label || d.title || d.id;
+    d.title = d.title || d.label;
+    d.features = d.features || [];
+    d.scope = d.scope || [];
+    return d;
+  }
+
+  var demos = [], frames = {}, availability = {}, current = -1;
+
+  // file:// では fetch が使えないため、<object> の load / error でファイルの有無を確かめる（コンソールにエラーを出さない）
+  function probe(src, cb) {
+    var o = document.createElement('object');
+    var settled = false;
+    function finish(ok) { if (settled) return; settled = true; o.remove(); cb(ok); }
+    o.type = 'text/html';
+    o.data = src;
+    o.setAttribute('aria-hidden', 'true');
+    o.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;visibility:hidden';
+    o.onload = function () { finish(true); };
+    o.onerror = function () { finish(false); };
+    document.body.appendChild(o);
+    setTimeout(function () { finish(true); }, 5000);
+  }
+
+  function render(config, key) {
+    window.SHOWCASE_CLIENT = config;
+    demos = (config.demos || []).map(resolve);
+    var title = config.title || (config.clientName ? config.clientName + '様向け デモ' : 'デモのご紹介');
+    $('title').textContent = title;
+    document.title = title + '｜スポットDX開発室';
+    $('intro').textContent = config.intro || '';
+    $('intro').hidden = !config.intro;
+    $('back').href = '../../materials/slides.html' + (key ? '?client=' + encodeURIComponent(key) : '') + '#8';
+
+    var tabs = $('tabs');
+    tabs.textContent = '';
+    demos.forEach(function (d, i) {
+      var b = document.createElement('button');
+      b.className = 'tab';
+      b.id = 'tab-' + d.id;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-controls', 'stage');
+      b.dataset.index = i;
+      var l = document.createElement('span');
+      l.className = 'tab-label';
+      l.textContent = d.label;
+      b.appendChild(l);
+      if (d.badge) b.appendChild(badge(d.badge));
+      b.addEventListener('click', function () { select(i, true); });
+      tabs.appendChild(b);
+      availability[d.id] = null;
+      if (d.src) probe(d.src, function (ok) { availability[d.id] = ok; if (i === current) show(i); });
+      else availability[d.id] = false;
+    });
+
+    if (!demos.length) { showError('この顧客設定には表示するデモがありません。'); return; }
+    var fromHash = indexOfId(decodeURIComponent(location.hash.slice(1)));
+    select(fromHash >= 0 ? fromHash : 0, false);
+  }
+
+  function isDraft(d) { return /たたき台|提案/.test(d.badge || ''); }
+  function badge(text) {
+    var s = document.createElement('span');
+    s.className = 'badge ' + (/たたき台|提案/.test(text) ? 'draft' : 'record');
+    s.textContent = text;
+    return s;
+  }
+  function indexOfId(id) { for (var i = 0; i < demos.length; i++) if (demos[i].id === id) return i; return -1; }
+
+  function select(i, focusTab) {
+    if (i < 0 || i >= demos.length) return;
+    current = i;
+    var d = demos[i];
+    document.querySelectorAll('.tab').forEach(function (t, j) {
+      t.setAttribute('aria-selected', String(j === i));
+      t.tabIndex = j === i ? 0 : -1;
+    });
+    var tab = $('tab-' + d.id);
+    $('stage').setAttribute('aria-labelledby', tab.id);
+    if (focusTab) tab.focus();
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    history.replaceState(null, '', location.pathname + location.search + '#' + encodeURIComponent(d.id));
+    renderPane(d);
+    show(i);
+  }
+
+  function show(i) {
+    var d = demos[i];
+    var ok = availability[d.id];
+    var stage = $('stage');
+    stage.classList.toggle('draft', isDraft(d));
+    Object.keys(frames).forEach(function (k) { frames[k].hidden = k !== d.id || ok === false; });
+    var open = $('open-tab');
+    if (ok === false) {
+      $('placeholder').hidden = false;
+      $('placeholder-path').textContent = d.src ? d.src.replace(/^\.\.\//, 'demos/') : 'src が未設定です';
+      open.setAttribute('aria-disabled', 'true');
+      open.removeAttribute('href');
+      return;
+    }
+    $('placeholder').hidden = true;
+    open.removeAttribute('aria-disabled');
+    open.href = d.src;
+    if (ok === null) return; // 確認中。結果が出たら再度 show される
+    if (!frames[d.id]) {
+      var f = document.createElement('iframe');
+      f.src = d.src;
+      f.title = d.title + 'のデモ';
+      stage.appendChild(f);
+      frames[d.id] = f;
+    }
+    frames[d.id].hidden = false;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function list(items, cls) {
+    var ul = el('ul', cls);
+    items.forEach(function (t) { ul.appendChild(el('li', null, t)); });
+    return ul;
+  }
+
+  function renderPane(d) {
+    var body = $('pane-body');
+    body.textContent = '';
+    if (d.badge) body.appendChild(badge(d.badge));
+    body.appendChild(el('h2', null, d.title));
+    if (d.context) body.appendChild(el('p', 'context', '開発先：' + d.context));
+    if (d.aim) {
+      var s1 = el('section');
+      s1.appendChild(el('h3', null, '狙い'));
+      s1.appendChild(el('p', 'aim', d.aim));
+      body.appendChild(s1);
+    }
+    if (d.features.length) {
+      var s2 = el('section');
+      s2.appendChild(el('h3', null, 'できること'));
+      s2.appendChild(list(d.features));
+      body.appendChild(s2);
+    }
+    if (d.scope.length) {
+      var s3 = el('section');
+      s3.appendChild(el('h3', null, '1ヶ月で作る範囲の例'));
+      s3.appendChild(list(d.scope, 'scope'));
+      body.appendChild(s3);
+    }
+    if (d.note) body.appendChild(el('p', 'note', d.note));
+    var hint = el('p', 'hint');
+    hint.innerHTML = '<kbd>←</kbd> <kbd>→</kbd> でデモを切り替え';
+    body.appendChild(hint);
+    body.scrollTop = 0;
+  }
+
+  // 右ペインの折りたたみ
+  function setCollapsed(c) {
+    $('body').classList.toggle('collapsed', c);
+    $('toggle').setAttribute('aria-expanded', String(!c));
+    $('toggle').setAttribute('aria-label', c ? '説明を開く' : '説明を閉じる');
+    try { localStorage.setItem('showcase-pane-collapsed', c ? '1' : '0'); } catch (e) {}
+  }
+  $('toggle').addEventListener('click', function () { setCollapsed(!$('body').classList.contains('collapsed')); });
+  $('rail').addEventListener('click', function () { setCollapsed(false); });
+  try { if (localStorage.getItem('showcase-pane-collapsed') === '1') setCollapsed(true); } catch (e) {}
+
+  // キーボード: ←→ で切替（タブ上では Home / End も）
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || !demos.length) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    var onTab = t && t.classList && t.classList.contains('tab');
+    var n = demos.length;
+    if (e.key === 'ArrowRight') { e.preventDefault(); select((current + 1) % n, onTab); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); select((current - 1 + n) % n, onTab); }
+    else if (onTab && e.key === 'Home') { e.preventDefault(); select(0, true); }
+    else if (onTab && e.key === 'End') { e.preventDefault(); select(n - 1, true); }
+  });
+
+  window.addEventListener('hashchange', function () {
+    var i = indexOfId(decodeURIComponent(location.hash.slice(1)));
+    if (i >= 0 && i !== current) select(i, false);
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>

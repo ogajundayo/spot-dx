@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>リサーチ室 デモ</title>
+<meta name="description" content="会社リストをAIが1社ずつ調査し、担当者・連絡先を根拠付きで営業リストへ反映する業務システムのデモ（架空データ）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#f2f5f9;
+  --surface:#ffffff;
+  --sunk:#f7f9fc;
+  --ink:#1c3146;
+  --sub:#5b6e83;
+  --faint:#8697a9;
+  --line:#dde5ef;
+  --line-strong:#c8d4e3;
+  --primary:#2451c4;
+  --primary-ink:#1a3e9c;
+  --primary-soft:#e9effc;
+  --ok:#1f7a67;
+  --ok-soft:#e5f3ef;
+  --warn:#9a4f05;
+  --warn-soft:#fdf0dd;
+  --warn-line:#e8b46c;
+  --est:#5b45b0;
+  --est-soft:#efecfa;
+  --focus:#df9e20;
+  --radius-l:12px;
+  --radius-m:8px;
+  --radius-s:5px;
+  font-family:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+  font-size:14px;line-height:1.6;color:var(--ink);background:var(--canvas);
+  -webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- header ---------- */
+.top{height:60px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:28px;padding:0 28px;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.04em;white-space:nowrap}
+.brand-mark{width:26px;height:26px;border-radius:7px;background:var(--primary);display:grid;place-items:center}
+.brand-mark svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2}
+.views{display:flex;gap:2px;height:100%}
+.views button{border:0;background:none;padding:0 14px;height:100%;color:var(--sub);font-weight:700;border-bottom:2px solid transparent;display:flex;align-items:center;gap:8px}
+.views button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--primary)}
+.views .count{font-weight:400;font-size:12px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--sub)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--sub);font-size:13px}
+.list-name{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.list-name b{color:var(--ink);font-weight:700}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--primary-soft);color:var(--primary-ink);display:grid;place-items:center;font-weight:700;font-size:12px}
+
+/* ---------- layout ---------- */
+.page{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;max-width:1440px;margin:0 auto;padding:20px 28px 40px;align-items:start}
+.main{display:flex;flex-direction:column;gap:20px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l)}
+
+/* ---------- run panel ---------- */
+.run{padding:20px 22px 18px}
+.run-head{display:flex;align-items:center;gap:16px}
+.run-state{display:flex;align-items:center;gap:12px;min-width:0}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--faint);flex:none;position:relative}
+.pulse.on{background:var(--primary)}
+.pulse.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--primary);opacity:.35;animation:ring 1.6s ease-out infinite}
+.pulse.hold{background:var(--warn)}
+.pulse.done{background:var(--ok)}
+@keyframes ring{from{transform:scale(.6);opacity:.5}to{transform:scale(1.5);opacity:0}}
+.run-title{font-size:18px;font-weight:700;margin:0}
+.run-sub{margin:2px 0 0;color:var(--sub);font-size:13px}
+.run-actions{margin-left:auto;display:flex;gap:10px;align-items:center}
+.btn{border:1px solid transparent;border-radius:var(--radius-m);padding:9px 16px;font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-ink)}
+.btn-ghost{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
+.btn-ghost:hover{background:var(--sunk)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-lg{padding:11px 20px;font-size:15px}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:var(--radius-s)}
+
+.progress{margin-top:18px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#e7edf4}
+.bar span{display:block;height:100%;transition:width .5s ease}
+.bar .b-pub{background:var(--ok)}
+.bar .b-att{background:var(--warn-line)}
+.bar .b-run{background:var(--primary);background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 6px,transparent 6px 12px)}
+.legend{display:flex;gap:18px;margin-top:8px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.metric{padding:0 18px;border-left:1px solid var(--line)}
+.metric:first-child{padding-left:0;border-left:0}
+.metric-label{font-size:12px;color:var(--sub)}
+.metric-value{font-size:28px;font-weight:700;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.metric-value small{font-size:13px;font-weight:400;color:var(--sub);margin-left:3px}
+.metric-note{font-size:12px;color:var(--faint);margin-top:2px}
+.metric-value.bump{animation:bump .6s ease}
+@keyframes bump{30%{color:var(--ok)}}
+
+/* ---------- company list ---------- */
+.companies{display:flex;flex-direction:column;min-height:520px}
+.list-head{display:flex;align-items:center;gap:12px;padding:12px 16px 0 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs{display:flex;gap:2px}
+.tab{border:0;background:none;padding:10px 12px 11px;font-weight:700;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:7px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--primary)}
+.tab .n{font-weight:400;font-size:12px;min-width:22px;padding:0 6px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"] .n{background:var(--primary-soft);border-color:#c9d7f6;color:var(--primary-ink)}
+.tab.t-attention .n.has{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
+.list-tools{margin-left:auto;display:flex;gap:8px;align-items:center;padding-bottom:8px}
+.search{position:relative}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint)}
+.search input{width:230px;border:1px solid var(--line-strong);border-radius:var(--radius-m);padding:7px 10px 7px 32px;background:var(--surface)}
+.search input::placeholder{color:var(--faint)}
+.group-note{margin:0;padding:10px 18px;font-size:12px;color:var(--sub);background:var(--sunk);border-bottom:1px solid var(--line)}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:14px 18px;border-bottom:1px solid var(--line);cursor:pointer;position:relative;outline-offset:-3px}
+.row:hover{background:#fafcfe}
+.row[aria-current="true"]{background:var(--primary-soft)}
+.row[aria-current="true"]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary)}
+.row-name{font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
+.row-meta{font-size:12px;color:var(--sub);display:flex;gap:0 14px;flex-wrap:wrap}
+.row-side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--sub)}
+.row-activity{grid-column:1 / -1;font-size:13px;color:var(--primary-ink);display:flex;align-items:center;gap:8px;min-height:21px}
+.row-activity.paused{color:var(--warn)}
+.row-reason{grid-column:1 / -1;font-size:13px;color:var(--warn);display:flex;gap:8px;align-items:flex-start}
+.row-order{font-size:12px;color:var(--faint);width:26px;font-variant-numeric:tabular-nums}
+.typing{display:inline-flex;gap:3px}
+.typing i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.3;animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes dot{40%{opacity:1}}
+.empty{padding:48px 24px;text-align:center;color:var(--sub)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+
+/* step track */
+.track{grid-column:1 / -1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}
+.track .seg{font-size:11px;color:var(--faint);padding-top:6px;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track .seg::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:2px;background:#e4eaf2}
+.track .seg .fill{position:absolute;left:0;top:0;height:4px;border-radius:2px;background:var(--primary);width:0}
+.track .seg.done{color:var(--sub)}
+.track .seg.done::before{background:var(--ok)}
+.track .seg.cur{color:var(--primary-ink);font-weight:700}
+.track .seg.stop::before{background:var(--warn-line)}
+.track .seg.stop{color:var(--warn);font-weight:700}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1;padding:4px 8px;border-radius:var(--radius-s);border:1px solid;white-space:nowrap;font-weight:700}
+.chip svg{width:12px;height:12px}
+.c-pub{color:var(--ok);background:var(--ok-soft);border-color:#b7dcd2}
+.c-est{color:var(--est);background:var(--est-soft);border-color:#cfc6ef;border-style:dashed}
+.c-unk{color:var(--sub);background:var(--sunk);border-color:var(--line-strong)}
+.c-ex{color:#8a3b3b;background:#fbeeee;border-color:#e9c4c4}
+.c-run{color:var(--primary-ink);background:var(--primary-soft);border-color:#c9d7f6}
+.c-warn{color:var(--warn);background:var(--warn-soft);border-color:var(--warn-line)}
+.c-wait{color:var(--sub);background:var(--surface);border-color:var(--line-strong)}
+
+/* ---------- detail pane ---------- */
+.detail{position:sticky;top:80px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;overflow:hidden}
+.d-head{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.d-close{display:none}
+.d-title{font-size:19px;font-weight:700;margin:0;line-height:1.4;overflow-wrap:anywhere}
+.d-facts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--sub);margin-top:6px}
+.d-status{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.d-body{overflow:auto;padding:4px 20px 24px;scroll-behavior:smooth}
+.d-sec{padding:16px 0;border-bottom:1px solid var(--line)}
+.d-sec:last-child{border-bottom:0}
+.d-sec h3{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.d-sec h3 .aside{margin-left:auto;font-weight:400;font-size:12px;color:var(--sub)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.summary div{background:var(--sunk);border-radius:var(--radius-m);padding:8px 10px}
+.summary span{display:block;font-size:11px;color:var(--sub)}
+.summary b{font-size:17px;font-variant-numeric:tabular-nums}
+
+.alert{border:1px solid var(--warn-line);background:var(--warn-soft);border-radius:var(--radius-m);padding:12px 14px;margin-top:14px}
+.alert-kind{font-weight:700;color:var(--warn);display:flex;align-items:center;gap:6px}
+.alert p{margin:4px 0 0;font-size:13px}
+.alert .next{color:var(--sub);font-size:12px;margin-top:6px}
+.alert .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+.steps{list-style:none;margin:0;padding:0}
+.step{display:grid;grid-template-columns:22px 1fr auto;gap:0 10px;position:relative;padding-bottom:12px}
+.step:not(:last-child)::after{content:"";position:absolute;left:10px;top:22px;bottom:0;width:2px;background:var(--line)}
+.step.done:not(:last-child)::after{background:#a9d3c8}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);display:grid;place-items:center;font-size:11px;color:var(--faint);font-weight:700;z-index:1}
+.step.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.step.cur .dot{border-color:var(--primary);color:var(--primary)}
+.step.cur .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary);animation:blink 1s ease-in-out infinite alternate}
+.step.stop .dot{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+@keyframes blink{from{opacity:.25}to{opacity:1}}
+.step-name{font-weight:700;line-height:22px}
+.step.pending .step-name{color:var(--faint);font-weight:400}
+.step-time{font-size:12px;color:var(--faint);line-height:22px;font-variant-numeric:tabular-nums}
+.step-log{grid-column:2 / -1;list-style:none;margin:2px 0 0;padding:0;font-size:12.5px;color:var(--sub)}
+.step-log li{padding:1px 0 1px 12px;position:relative}
+.step-log li::before{content:"";position:absolute;left:2px;top:.75em;width:4px;height:4px;border-radius:50%;background:var(--line-strong)}
+.step-log li.new{animation:appear .5s ease}
+@keyframes appear{from{opacity:0;transform:translateY(-3px)}}
+
+.contacts{display:flex;flex-direction:column;gap:8px}
+.contact{border:1px solid var(--line);border-radius:var(--radius-m);padding:10px 12px}
+.contact.new{animation:appear .5s ease}
+.contact-top{display:flex;gap:10px;align-items:center}
+.contact-kind{font-size:12px;color:var(--sub);width:60px;flex:none}
+.contact-val{font-weight:700;font-size:13px;min-width:0;overflow-wrap:anywhere;flex:1}
+.contact-val.mono{font-weight:400}
+.evidence{margin-top:8px;padding:8px 10px;background:var(--sunk);border-radius:var(--radius-s);font-size:12px;color:var(--sub)}
+.evidence q{display:block;color:var(--ink);quotes:"「" "」";margin-bottom:3px}
+.evidence a{color:var(--primary);text-decoration:none;overflow-wrap:anywhere}
+.evidence a:hover{text-decoration:underline}
+.person{border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden}
+.person.new{animation:appear .5s ease}
+.person-head{padding:10px 12px;display:flex;gap:10px;align-items:center}
+.p-avatar{width:34px;height:34px;border-radius:50%;background:var(--primary-soft);color:var(--primary-ink);display:grid;place-items:center;font-weight:700;flex:none}
+.p-name{font-weight:700}
+.p-role{font-size:12px;color:var(--sub)}
+.p-lines{border-top:1px solid var(--line)}
+.p-line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.p-line:last-child{border-bottom:0}
+.p-line .k{font-size:12px;color:var(--sub)}
+.p-line .v{overflow-wrap:anywhere}
+.chain{grid-column:1 / -1;margin:2px 0 0;padding:8px 10px;background:var(--sunk);border-radius:var(--radius-s);font-size:12px;color:var(--sub);list-style:none}
+.chain li{display:grid;grid-template-columns:72px 1fr;gap:8px;padding:2px 0}
+.chain li span:last-child{color:var(--ink);overflow-wrap:anywhere}
+details.more>summary{cursor:pointer;color:var(--primary);font-size:12px;list-style:none;display:inline-flex;gap:4px;align-items:center;margin-top:4px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.more[open]>summary::before{transform:rotate(45deg)}
+.draft{background:var(--sunk);border:1px solid var(--line);border-radius:var(--radius-m);padding:12px 14px;font-size:13px;white-space:pre-wrap;line-height:1.75}
+.draft-subj{font-weight:700;margin-bottom:6px}
+.sync-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.sync-row:last-child{border-bottom:0}
+.sync-row .rn{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.muted{color:var(--sub);font-size:12px}
+.placeholder{color:var(--faint);font-size:13px;padding:6px 0}
+.d-empty{padding:60px 28px;text-align:center;color:var(--sub)}
+.d-empty svg{width:40px;height:40px;stroke:var(--line-strong);stroke-width:1.4;margin-bottom:10px}
+
+/* ---------- sales list view ---------- */
+.sheet{padding:0;overflow:hidden}
+.sheet-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sheet-head h2{margin:0;font-size:16px}
+.sheet-head .muted{margin-left:4px}
+.sheet-filters{margin-left:auto;display:flex;gap:6px}
+.filter{border:1px solid var(--line-strong);background:var(--surface);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--sub)}
+.filter[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.table-wrap{overflow:auto;max-height:calc(100vh - 210px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--sunk);text-align:left;font-weight:700;font-size:12px;color:var(--sub);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.rn{color:var(--faint);font-variant-numeric:tabular-nums;width:48px}
+td .linkish{border:0;background:none;padding:0;color:var(--primary);font-weight:700;text-align:left}
+td .src{color:var(--primary);text-decoration:none;font-size:12px}
+tr.fresh td{animation:fresh 2.4s ease}
+@keyframes fresh{0%,40%{background:#eaf6f2}}
+
+/* ---------- dialog / toast / demo badge ---------- */
+dialog{border:0;border-radius:var(--radius-l);padding:0;width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(20,40,70,.25);color:var(--ink)}
+dialog::backdrop{background:rgba(20,35,55,.35)}
+.dlg{padding:22px}
+.dlg h2{margin:0 0 4px;font-size:17px}
+.dlg p{margin:0 0 14px;color:var(--sub);font-size:13px}
+.dlg label{font-size:12px;font-weight:700;display:block;margin-bottom:6px}
+.dlg textarea{width:100%;min-height:150px;border:1px solid var(--line-strong);border-radius:var(--radius-m);padding:10px 12px;resize:vertical;line-height:1.7}
+.dlg .err{color:#a23a3a;font-size:12px;min-height:18px;margin-top:4px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.toasts{position:fixed;left:20px;bottom:20px;align-items:flex-start;display:flex;flex-direction:column;gap:8px;z-index:50}
+.toast{background:var(--ink);color:#fff;border-radius:var(--radius-m);padding:10px 14px;font-size:13px;box-shadow:0 8px 24px rgba(20,40,70,.2);display:flex;gap:10px;align-items:center;animation:toast .3s ease}
+.toast svg{color:#8fe0c9}
+@keyframes toast{from{opacity:0;transform:translateY(8px)}}
+.demo{position:fixed;right:16px;bottom:16px;z-index:40;background:rgba(255,255,255,.96);border:1px solid var(--line-strong);border-radius:var(--radius-m);padding:6px 6px 6px 12px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);box-shadow:0 4px 16px rgba(20,40,70,.08)}
+.demo b{color:var(--ink)}
+.demo .sp{display:flex;border:1px solid var(--line);border-radius:var(--radius-s);overflow:hidden}
+.demo .sp button{border:0;background:none;padding:3px 7px;font-size:11px;color:var(--sub)}
+.demo .sp button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.demo .reset{border:1px solid var(--line);background:none;border-radius:var(--radius-s);padding:3px 8px;font-size:11px;color:var(--sub)}
+.scrim{display:none}
+.page.sheet-mode{grid-template-columns:minmax(0,1fr)}
+.page.sheet-mode .detail{display:none}
+table{min-width:960px}
+td:nth-child(2),td:nth-child(3),th{white-space:nowrap}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){
+  .page{grid-template-columns:minmax(0,1fr)}
+  .detail{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);max-height:none;border-radius:0;z-index:60;transform:translateX(105%);transition:transform .25s ease;box-shadow:-12px 0 40px rgba(20,40,70,.18)}
+  .detail.open{transform:none}
+  .d-close{display:inline-flex;margin-left:auto}
+  .scrim.open{display:block;position:fixed;inset:0;background:rgba(20,35,55,.3);z-index:55}
+}
+@media (max-width:760px){
+  .top{padding:0 16px;gap:12px}
+  .list-name,.avatar{display:none}
+  .views button{padding:0 8px}
+  .page{padding:16px 16px 80px}
+  .run{padding:16px}
+  .run-head{flex-wrap:wrap}
+  .run-actions{margin-left:0;width:100%;flex-direction:column-reverse;align-items:stretch}
+  .run-actions .btn{justify-content:center}
+  .metrics{grid-template-columns:1fr 1fr;gap:14px 0}
+  .metric:nth-child(3){padding-left:0;border-left:0}
+  .metric-value{font-size:22px}
+  .list-head{padding:8px 8px 0}
+  .tabs{overflow-x:auto;width:100%}
+  .tab{padding:8px 9px 9px;white-space:nowrap}
+  .list-tools{width:100%;margin-left:0;padding:0 8px 10px}
+  .search{flex:1}.search input{width:100%}
+  .track .seg{font-size:0}
+  .detail{width:100vw}
+  .summary{grid-template-columns:1fr 1fr 1fr}
+  .demo{right:8px;bottom:8px;left:8px;justify-content:space-between}
+  .toasts{bottom:64px;left:16px;right:16px;align-items:stretch}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/></svg></span>リサーチ室</div>
+  <nav class="views" aria-label="画面">
+    <button id="v-research" aria-current="page">調査の進行</button>
+    <button id="v-sheet">営業リスト <span class="count num" id="sheet-count">0</span></button>
+  </nav>
+  <div class="top-right">
+    <span class="list-name">調査リスト：<b>化学・機械メーカー 2026年下期</b></span>
+    <span class="avatar" aria-label="ログイン中のユーザー">営</span>
+  </div>
+</header>
+
+<div class="page" id="page">
+  <main class="main" id="research-view">
+    <section class="panel run" aria-label="現在の調査">
+      <div class="run-head">
+        <div class="run-state">
+          <span class="pulse" id="pulse" aria-hidden="true"></span>
+          <div>
+            <h1 class="run-title" id="run-title" aria-live="polite">調査の開始を待っています</h1>
+            <p class="run-sub" id="run-sub"></p>
+          </div>
+        </div>
+        <div class="run-actions">
+          <button class="btn btn-ghost" id="add-btn"><svg class="i"><use href="#i-plus"/></svg>会社を追加</button>
+          <button class="btn btn-primary btn-lg" id="main-btn"></button>
+        </div>
+      </div>
+      <div class="progress">
+        <div class="bar" role="img" id="bar" aria-label="">
+          <span class="b-pub" id="b-pub"></span><span class="b-att" id="b-att"></span><span class="b-run" id="b-run"></span>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">反映済みの会社</div><div class="metric-value" id="m-pub">0</div><div class="metric-note" id="m-pub-n">営業リストへの書込みを確認済み</div></div>
+        <div class="metric"><div class="metric-label">営業リストに追加</div><div class="metric-value" id="m-rows">0</div><div class="metric-note" id="m-rows-n">連絡先・担当者の行数</div></div>
+        <div class="metric"><div class="metric-label">1社あたりの調査費用</div><div class="metric-value" id="m-cost">—</div><div class="metric-note" id="m-cost-n">AI利用料。反映済みの会社の平均</div></div>
+        <div class="metric"><div class="metric-label">要確認</div><div class="metric-value" id="m-att">0</div><div class="metric-note" id="m-att-n">理由と次の対応を表示</div></div>
+      </div>
+    </section>
+
+    <section class="panel companies" aria-label="会社ごとの状況">
+      <div class="list-head">
+        <div class="tabs" role="tablist" aria-label="会社の状態" id="tabs"></div>
+        <div class="list-tools">
+          <label class="search"><span class="visually-hidden">会社名で絞り込み</span><svg class="i"><use href="#i-search"/></svg><input type="search" id="q" placeholder="会社名・業種・地域で絞り込み" autocomplete="off"></label>
+        </div>
+      </div>
+      <p class="group-note" id="group-note"></p>
+      <ul class="rows" id="rows" role="tabpanel" aria-label="会社一覧"></ul>
+    </section>
+  </main>
+
+  <main class="main" id="sheet-view" hidden>
+    <section class="panel sheet" aria-label="営業リスト">
+      <div class="sheet-head">
+        <svg class="i" style="color:var(--ok)"><use href="#i-sheet"/></svg>
+        <h2>営業リスト</h2><span class="muted" id="sheet-sub"></span>
+        <div class="sheet-filters" id="sheet-filters"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>行</th><th>会社</th><th>種別</th><th>窓口・担当者</th><th>連絡先</th><th>確認状態</th><th>根拠</th></tr></thead>
+          <tbody id="sheet-body"></tbody>
+        </table>
+        <div class="empty" id="sheet-empty" hidden><b>まだ行がありません</b>調査を始めると、反映した会社の連絡先がここに追加されます。</div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="panel detail" id="detail" aria-label="会社の詳細"></aside>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<dialog id="add-dlg" aria-labelledby="add-title">
+  <form class="dlg" method="dialog" id="add-form">
+    <h2 id="add-title">調査する会社を追加</h2>
+    <p>1行に1社ずつ入力してください。追加した会社は「残り」の最後に並び、順番に調査されます。</p>
+    <label for="add-text">会社名</label>
+    <textarea id="add-text" placeholder="例）&#10;深山工業株式会社&#10;陽向化成株式会社"></textarea>
+    <div class="err" id="add-err" role="alert"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-ghost" id="add-cancel">キャンセル</button>
+      <button type="submit" class="btn btn-primary" id="add-ok">残りに追加</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="demo" role="note" aria-label="デモ表示について">
+  <span><b>デモ</b>（架空データ）</span>
+  <span class="sp" role="group" aria-label="再生速度"><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2" aria-pressed="false">2×</button><button data-sp="4" aria-pressed="false">4×</button></span>
+  <button class="reset" id="reset">最初から</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= data ================= */
+const STEPS=['対象判定','公開調査','担当者・連絡先の探索','根拠の確認','営業リストに反映'];
+const STEP_SHORT=['対象判定','公開調査','担当者探索','根拠確認','リスト反映'];
+const STEP_BASE=[1.8,3.0,3.6,2.4,1.6]; // seconds at 1x
+
+const NAMES=[['山田','太郎','yamada','taro'],['佐藤','花子','sato','hanako'],['高橋','健一','takahashi','kenichi'],['伊藤','美咲','ito','misaki'],['渡辺','誠','watanabe','makoto'],['中村','由紀','nakamura','yuki'],['小林','直樹','kobayashi','naoki'],['加藤','彩','kato','aya'],['吉田','拓也','yoshida','takuya'],['松本','理恵','matsumoto','rie'],['井上','翔','inoue','sho'],['木村','智子','kimura','tomoko'],['林','大輔','hayashi','daisuke'],['清水','麻衣','shimizu','mai'],['森','俊介','mori','shunsuke'],['池田','香織','ikeda','kaori'],['橋本','亮','hashimoto','ryo'],['石川','奈央','ishikawa','nao'],['前田','悠人','maeda','yuto'],['藤田','紗希','fujita','saki']];
+const FORMATS={
+  'given.family':{label:'名.姓',make:n=>n[3]+'.'+n[2]},
+  'family.given':{label:'姓.名',make:n=>n[2]+'.'+n[3]},
+  'g-family':{label:'名の頭文字-姓',make:n=>n[3][0]+'-'+n[2]},
+  'family_g':{label:'姓_名の頭文字',make:n=>n[2]+'_'+n[3][0]}
+};
+const ROLE1=['人事部 採用グループ 課長','人事総務部 人材開発課 課長','人事部 採用・教育チーム リーダー','管理本部 人事課 マネージャー'];
+const ROLE2=['DX推進室 室長','経営企画部 デジタル戦略グループ 部長','生産技術本部 スマートファクトリー推進課 課長','情報システム部 AI活用推進 担当部長'];
+const SRC1=['採用サイト 社員インタビュー','新卒採用ページ 採用担当メッセージ','合同説明会レポート（自社ニュース）','採用ブログ 担当者紹介'];
+const SRC2=['統合報告書 DX推進体制','技術ブログ 寄稿記事','業界団体 講演資料','ニュースリリース 組織変更のお知らせ'];
+const SRCX=['技術ブログ 執筆者紹介','学会発表 予稿の連絡先欄','特許公報の発明者連絡先','製品カタログ 技術問合せ欄'];
+
+/* out: pub=反映 / evid=根拠不足で一部反映 / usage=窓口の用途違い / judge=法人の特定が必要 / retry=取得失敗・自動再試行 */
+const SEED=[
+ {id:'C-0101',name:'汐見化学工業株式会社',slug:'shiomi-chem',ind:'化学素材',pref:'大阪府',hire:320,margin:14.2,p:[0,5],fmt:'given.family',x:1,out:'pub',st:'published'},
+ {id:'C-0102',name:'東雲精機株式会社',slug:'shinonome-seiki',ind:'精密機械',pref:'愛知県',hire:280,margin:11.8,p:[2,8],fmt:'family.given',x:9,out:'pub',st:'published'},
+ {id:'C-0103',name:'柚葉マテリアル株式会社',slug:'yuzuha-mat',ind:'化学素材',pref:'岡山県',hire:240,margin:12.5,p:[3,10],fmt:'g-family',x:6,out:'pub',st:'published'},
+ {id:'C-0104',name:'北斗ハイテック工業株式会社',slug:'hokuto-ht',ind:'産業機械',pref:'北海道',hire:210,margin:9.6,p:[4,12],fmt:null,x:null,out:'evid',st:'attention'},
+ {id:'C-0105',name:'楓台機械株式会社',slug:'kaedeidai',ind:'産業機械',pref:'—',hire:null,margin:null,p:[7,14],fmt:'family.given',x:15,out:'judge',st:'attention'},
+ {id:'C-0106',name:'朝凪ケミカル株式会社',slug:'asanagi-chem',ind:'化学素材',pref:'千葉県',hire:190,margin:15.1,p:[9,1],fmt:'given.family',x:11,out:'pub',st:'published'},
+ {id:'C-0107',name:'白鷺樹脂工業株式会社',slug:'shirasagi-resin',ind:'化学素材',pref:'兵庫県',hire:180,margin:13.4,p:[11,2],fmt:'given.family',x:4,out:'pub',st:'remaining'},
+ {id:'C-0108',name:'葛城重機株式会社',slug:'katsuragi-hm',ind:'建設機械',pref:'奈良県',hire:170,margin:10.2,p:[13,6],fmt:'family_g',x:18,out:'usage',st:'remaining'},
+ {id:'C-0109',name:'早瀬計装株式会社',slug:'hayase-keiso',ind:'計測機器',pref:'神奈川県',hire:160,margin:12.9,p:[15,0],fmt:'family.given',x:3,out:'pub',st:'remaining'},
+ {id:'C-0110',name:'千景ファインテック株式会社',slug:'chikage-ft',ind:'電子材料',pref:'静岡県',hire:150,margin:16.3,p:[17,8],fmt:'given.family',x:12,out:'pub',st:'remaining'},
+ {id:'C-0111',name:'雪代メタル株式会社',slug:'yukishiro-metal',ind:'金属素材',pref:'新潟県',hire:140,margin:8.7,p:[19,10],fmt:'g-family',x:5,out:'retry',st:'remaining'},
+ {id:'C-0112',name:'鳴沢精工株式会社',slug:'narusawa-seiko',ind:'精密機械',pref:'長野県',hire:130,margin:11.1,p:[1,14],fmt:'family.given',x:7,out:'pub',st:'remaining'},
+ {id:'C-0113',name:'結城ポリテック株式会社',slug:'yuki-polytech',ind:'化学素材',pref:'茨城県',hire:120,margin:9.9,p:[6,16],fmt:null,x:null,out:'evid',st:'remaining'},
+ {id:'C-0114',name:'久遠化成株式会社',slug:'kuon-kasei',ind:'化学素材',pref:'三重県',hire:110,margin:13.0,p:[8,18],fmt:'given.family',x:2,out:'pub',st:'remaining'},
+ {id:'C-0115',name:'藍川電機株式会社',slug:'aikawa-denki',ind:'電気機器',pref:'埼玉県',hire:95,margin:10.8,p:[10,3],fmt:'family_g',x:13,out:'pub',st:'remaining'},
+ {id:'C-0116',name:'翠嶺工業株式会社',slug:'suirei-kogyo',ind:'産業機械',pref:'広島県',hire:85,margin:12.2,p:[12,5],fmt:'given.family',x:17,out:'pub',st:'remaining'},
+ {id:'C-0117',name:'小鹿野精密株式会社',slug:'oganoseimitsu',ind:'精密機械',pref:'群馬県',hire:70,margin:14.7,p:[14,9],fmt:'family.given',x:19,out:'pub',st:'remaining'},
+ {id:'C-0118',name:'月岡ケミカル株式会社',slug:'tsukioka-chem',ind:'化学素材',pref:'福岡県',hire:60,margin:11.4,p:[16,7],fmt:'g-family',x:0,out:'pub',st:'remaining'}
+];
+
+const REASONS={
+  evid:{kind:'根拠不足',icon:'i-alert',text:'担当者名は確認できましたが、この会社のメールの命名形式を示す公開実例が見つかりません。',next:'推定メールは作らず、確認できた窓口と担当者名だけを反映しました。公開資料が更新されたら再調査します。',auto:false},
+  usage:{kind:'窓口の用途が違う',icon:'i-alert',text:'見つかった公開メールは広報・IR専用でした。営業連絡先としては使いません。',next:'このメールは除外し、フォーム・電話・担当者を反映しました。対応は不要です。',auto:false},
+  judge:{kind:'人の判断が必要',icon:'i-alert',text:'同じ名前の法人が2社あり（大阪府・静岡県）、調査対象を特定できません。',next:'対象にする法人を選ぶと、残りの先頭に戻して調査します。',auto:false},
+  retry:{kind:'自動で再試行します',icon:'i-retry',text:'採用サイトが3回続けて応答しませんでした。フォームと電話は取得済みです。',next:'次の巡回で自動的に再取得します。対応は不要です。',auto:true}
+};
+
+const DEPT=['人事部','人事総務部','人事部','管理本部'];
+
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function pick(arr,s){return arr[hash(s)%arr.length]}
+function rnd(s,min,max){return min+(hash(s)%1000)/1000*(max-min)}
+
+function buildCompany(d){
+  const n1=NAMES[d.p[0]],n2=NAMES[d.p[1]],dom=d.slug+'.example.com';
+  const fmt=d.fmt?FORMATS[d.fmt]:null;
+  const ex=d.x!=null?NAMES[d.x]:null;
+  const h=hash(d.id);
+  const phone='0'+(3+h%6)+'-0000-'+String(1000+h%9000);
+  const channels=[
+    {kind:'フォーム',label:'フォーム',value:'https://'+dom+'/contact',state:'pub',src:{t:'公式サイト お問い合わせ',u:'https://'+dom+'/contact',q:'製品・協業に関するお問い合わせは、こちらのフォームから受け付けています。'}},
+    {kind:'電話',label:'代表電話',value:phone,state:'pub',src:{t:'会社概要',u:'https://'+dom+'/company/profile',q:'代表 '+phone+'（平日 9:00〜17:30）'}},
+    d.out==='usage'
+      ?{kind:'メール',label:'広報・IR窓口',value:'ir@'+dom,state:'ex',exNote:'広報・IR専用のため営業連絡には使わない',src:{t:'IR情報 お問い合わせ',u:'https://'+dom+'/ir/contact',q:'本窓口は報道機関・投資家の皆さまからのお問い合わせ専用です。'}}
+      :{kind:'メール',label:'採用窓口',value:'recruit@'+dom,state:'pub',src:{t:'採用サイト よくある質問',u:'https://'+dom+'/recruit/faq',q:'採用に関するお問い合わせ：recruit@'+dom}}
+  ];
+  const ri=h%4;
+  const exEmail=ex&&fmt?fmt.make(ex)+'@'+dom:null;
+  const exSrc=pick(SRCX,d.id+'x');
+  function person(n,role,src,quoteFn,area,idx){
+    const p={name:n[0]+' '+n[1],family:n[0],role,area,initial:n[0][0],
+      sns:idx===0||h%3!==0?{u:'https://sns.example.com/in/'+n[3]+'-'+n[2]+'-'+(h%90+10),note:'公開プロフィール（勤務先・役職が一致）'}:null,
+      src:{t:src,u:'https://'+dom+(idx===0?'/recruit/interview/0'+(h%8+1):'/news/2026/0'+(h%9+1)),q:quoteFn(n)}};
+    if(fmt){
+      p.email={value:fmt.make(n)+'@'+dom,state:'est',fmt:fmt.label,ex:ex[0]+' '+ex[1]+' / '+exEmail,exSrc:exSrc,
+        check: (idx===1&&h%2)?'宛先照会：判定できず（受信サーバーが一律に受付）':'宛先照会：受付あり（本人の受信は未確認）'};
+    }else{
+      p.email={value:null,state:'unk',why:'命名形式を示す公開実例が見つからない'};
+    }
+    return p;
+  }
+  const people=[
+    person(n1,ROLE1[ri],SRC1[ri],n=>'新卒・中途採用は'+DEPT[ri]+'の'+n[0]+'が担当しています。説明会でお会いできるのを楽しみにしています。','採用',0),
+    person(n2,ROLE2[(h>>>3)%4],SRC2[(h>>>3)%4],n=>'全社のAI活用は、'+ROLE2[(h>>>3)%4].split(' ')[0]+'の'+n[0]+'が推進役となり、現場と一緒に進めています。','AI・DX',1)
+  ];
+  const cost=Math.round(rnd(d.id+'c',128,262));
+  const stopAt={judge:0,retry:1}[d.out];
+  return {
+    id:d.id,name:d.name,slug:d.slug,dom,ind:d.ind,pref:d.pref,hire:d.hire,margin:d.margin,out:d.out,
+    channels,people,cost:stopAt==null?cost:Math.round(cost*(stopAt===0?.12:.3)),
+    stopAt:stopAt==null?null:stopAt,
+    state:d.st,step:0,prog:0,dur:0,paused:false,log:[],times:[],
+    rows:[],seenLog:0,added:false,
+    pages:8+h%17
+  };
+}
+
+/* step messages (revealed progressively while a step runs) */
+function messages(c,i){
+  const p1=c.people[0],p2=c.people[1];
+  switch(i){
+    case 0: return c.out==='judge'
+      ?['登記情報と公式サイトを照合','同名の法人を2社検出（大阪府・静岡県）','対象法人を特定できないため停止']
+      :['採用人数を確認（年間 約'+c.hire+'名・2025年度）','営業利益率 '+c.margin.toFixed(1)+'％ を確認','条件に一致。調査を進めます'];
+    case 1: return c.out==='retry'
+      ?['公式サイトを取得（'+c.pages+'ページ）','問い合わせフォームと代表電話を確認','採用サイトが応答しません（3回目）']
+      :['公式サイトと採用サイトを取得（'+c.pages+'ページ）','問い合わせフォームと代表電話を確認',c.out==='usage'?'公開メールを確認（広報・IR窓口のみ）':'採用窓口のメールアドレスを確認'];
+    case 2: return [
+      p1.src.t+'から '+p1.name+' 氏を確認',
+      p1.sns?'公開SNSのプロフィールを照合（勤務先が一致）':'公開SNSは見つからず',
+      p2.src.t+'から '+p2.name+' 氏を確認',
+      p1.email.state==='est'?SRC_EX_LABEL(c)+'から社員メールの実例を取得（'+p1.email.fmt+'形式）':'社員メールの公開実例を探索（見つからず）'];
+    case 3: return [
+      '出典URLと引用文を照合（'+(4+c.pages%4)+'件）',
+      p1.email.state==='est'?'推定メールの宛先照会を実行（送信はしない）':'推定メールは作成しない（根拠不足）',
+      c.out==='usage'?'広報・IR専用の窓口を除外':'既存リスト・除外リストと重複を照合'];
+    case 4: return ['営業リストに'+rowsFor(c).length+'行を書込み','書込み後の読戻しを確認'];
+  }
+}
+function SRC_EX_LABEL(c){return c.people[0].email.exSrc}
+
+/* rows written to the sales list for a company */
+function rowsFor(c){
+  const r=[];
+  c.channels.forEach(ch=>{if(ch.state!=='ex')r.push({kind:ch.kind,who:ch.label,val:ch.value,state:'pub',src:ch.src})});
+  c.people.forEach(p=>{
+    r.push({kind:'担当者',who:p.name+'（'+p.role+'）',val:p.email.value||'—',state:p.email.state,src:p.src,sns:p.sns});
+  });
+  return r;
+}
+
+/* ================= state ================= */
+const ST={companies:[],status:'idle',speed:1,tab:'running',q:'',sel:null,view:'research',sheet:[],sheetFilter:'all',clock:0,lastReal:0,toastId:0,fresh:new Set()};
+const SLOTS=3;
+let rowSeq=0;
+
+function fmtClock(sec){const base=10*3600+42*60;const t=base+Math.floor(sec);const h=Math.floor(t/3600)%24,m=Math.floor(t/60)%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+
+function finishInstant(c,stopAt,tBase){
+  const last=stopAt==null?4:stopAt;
+  for(let i=0;i<=last;i++){c.times[i]=fmtClock(tBase+i*55-1800)}
+  c.step=last;c.prog=1;
+  if(stopAt==null){c.step=5}
+}
+
+function init(){
+  rowSeq=0;ST.sheet=[];ST.clock=0;ST.status='idle';
+  ST.companies=SEED.map(buildCompany);
+  let t=-5400;
+  ST.companies.forEach(c=>{
+    if(c.state==='published'||c.state==='attention'){
+      finishInstant(c,c.stopAt,t);t+=420;
+      if(c.stopAt==null){writeRows(c,true)}
+    }
+  });
+  ST.sel=ST.companies[0].id;ST.tab='published';
+}
+
+function writeRows(c,silent){
+  const rs=rowsFor(c);
+  c.rows=rs.map(r=>{rowSeq++;const row=Object.assign({n:rowSeq+1,company:c.id,cname:c.name,at:fmtClock(ST.clock),t:silent?0:performance.now()},r);ST.sheet.push(row);return row});
+  c.added=true;
+}
+
+/* ================= simulation ================= */
+function stepDuration(c,i){return STEP_BASE[i]*(0.75+(hash(c.id+i)%500)/1000)}
+function running(){return ST.companies.filter(c=>c.state==='running')}
+function remaining(){return ST.companies.filter(c=>c.state==='remaining')}
+
+function fill(){
+  if(ST.status!=='running')return;
+  while(running().length<SLOTS&&remaining().length){
+    const c=remaining()[0];
+    c.state='running';c.step=0;c.prog=0;c.dur=stepDuration(c,0);c.times=[];c.times[0]=fmtClock(ST.clock);c.paused=false;
+  }
+  if(!running().length&&!remaining().length){ST.status='done';toast('残りの会社をすべて調査しました')}
+}
+
+function tick(now){
+  const dt=ST.lastReal?Math.min(.25,(now-ST.lastReal)/1000):0;ST.lastReal=now;
+  if(ST.status==='running'||ST.status==='pausing'){
+    const d=dt*ST.speed;ST.clock+=d*22;
+    running().forEach(c=>{
+      if(c.paused)return;
+      c.prog+=d/c.dur;
+      if(c.prog>=1)advance(c);
+    });
+    if(ST.status==='pausing'&&running().every(c=>c.paused)){ST.status='paused';toast('工程の区切りで保存し、一時停止しました')}
+    fill();
+  }
+  render();
+  requestAnimationFrame(tick);
+}
+
+function advance(c){
+  c.prog=1;
+  if(c.stopAt===c.step){
+    c.state='attention';
+    toast(c.name.replace('株式会社','')+'：'+REASONS[c.out].kind,'alert');
+    return;
+  }
+  if(c.step===4){
+    writeRows(c,false);c.step=5;
+    if(c.out==='evid'||c.out==='usage'){c.state='attention';toast(c.name.replace('株式会社','')+'：'+c.rows.length+'行を反映（要確認あり）','alert')}
+    else{c.state='published';toast(c.name.replace('株式会社','')+'：営業リストに'+c.rows.length+'行を追加')}
+    bumpMetrics();
+    return;
+  }
+  c.step++;c.prog=0;c.dur=stepDuration(c,c.step);
+  if(ST.status==='pausing'){c.paused=true;return}
+  c.times[c.step]=fmtClock(ST.clock);
+}
+
+/* ================= helpers ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const ic=(id,cls)=>'<svg class="i'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#'+id+'"/></svg>';
+const short=n=>n.replace('株式会社','');
+const yen=v=>'¥'+Math.round(v).toLocaleString('ja-JP');
+function stateChip(s){
+  return {pub:'<span class="chip c-pub">'+ic('i-check')+'公開</span>',est:'<span class="chip c-est">推定</span>',unk:'<span class="chip c-unk">未確認</span>',ex:'<span class="chip c-ex">除外</span>',chk:'<span class="chip c-run">確認中</span>'}[s];
+}
+function companyChip(c){
+  if(c.state==='published')return '<span class="chip c-pub">'+ic('i-check')+'反映済み</span>';
+  if(c.state==='attention')return '<span class="chip c-warn">'+esc(REASONS[c.out].kind)+'</span>';
+  if(c.state==='running')return c.paused?'<span class="chip c-warn">一時停止中</span>':'<span class="chip c-run">調査中</span>';
+  return '<span class="chip c-wait">順番待ち</span>';
+}
+function visibleLog(c,i){
+  const m=messages(c,i);
+  if(c.state==='remaining')return [];
+  if(i<c.step||(i===c.step&&(c.prog>=1)))return m;
+  if(i===c.step&&c.state==='running')return m.slice(0,Math.min(m.length,Math.floor(c.prog*m.length)+1));
+  return [];
+}
+function found(c){ // what is discovered so far
+  const done=c.state!=='running'&&c.state!=='remaining';
+  const reached=(i,f)=>c.step>i||(c.step===i&&(c.prog>=f||done));
+  return {
+    channels:reached(1,.4)?(c.out==='retry'?c.channels.slice(0,2):c.channels):[],
+    people:c.stopAt!=null?[]:(reached(2,.3)?(reached(2,.6)?c.people:c.people.slice(0,1)):[]),
+    verified:c.step>3||(c.step===3&&c.prog>=.66)
+  };
+}
+
+/* ================= render ================= */
+let lastSig={};
+function render(){
+  renderRun();renderTabs();renderRows();renderDetail();
+  if(ST.view==='sheet')renderSheet();
+  $('sheet-count').textContent=ST.sheet.length;
+}
+
+function counts(){
+  const g={running:0,attention:0,published:0,remaining:0};
+  ST.companies.forEach(c=>g[c.state]++);return g;
+}
+
+function renderRun(){
+  const g=counts(),total=ST.companies.length,st=ST.status;
+  const runningCos=running();
+  const title={idle:'調査の開始を待っています',running:'調査中：'+runningCos.length+'社を並行して調べています',pausing:'工程の区切りで保存して停止しています',paused:'一時停止中',done:'すべての会社の調査が終わりました'}[st];
+  let sub;
+  if(st==='idle')sub='残り'+g.remaining+'社を、採用規模の大きい順に1社ずつ調べて営業リストへ反映します。';
+  else if(st==='done')sub='要確認の'+g.attention+'社は、理由と次の対応を一覧から確認できます。';
+  else if(st==='paused')sub='再開すると、止めた工程の続きから調査します。反映済みの行は重複して追加しません。';
+  else sub='最終更新 '+fmtClock(ST.clock)+'　残り'+g.remaining+'社';
+  setText('run-title',title);setText('run-sub',sub);
+  $('pulse').className='pulse'+(st==='running'?' on':st==='paused'||st==='pausing'?' hold':st==='done'?' done':'');
+  const mb=$('main-btn');
+  const sig=st+'|'+g.remaining;
+  if(lastSig.btn!==sig){
+    lastSig.btn=sig;
+    if(st==='idle'){mb.innerHTML=ic('i-play')+'残りを順番に調査する';mb.disabled=!g.remaining;mb.className='btn btn-primary btn-lg'}
+    else if(st==='running'){mb.innerHTML=ic('i-pause')+'一時停止';mb.disabled=false;mb.className='btn btn-ghost btn-lg'}
+    else if(st==='pausing'){mb.innerHTML='保存して停止中…';mb.disabled=true;mb.className='btn btn-ghost btn-lg'}
+    else if(st==='paused'){mb.innerHTML=ic('i-play')+'再開する';mb.disabled=false;mb.className='btn btn-primary btn-lg'}
+    else {mb.innerHTML=ic('i-play')+'残りを順番に調査する';mb.disabled=!g.remaining;mb.className='btn btn-primary btn-lg'}
+  }
+  const pct=k=>(g[k]/total*100)+'%';
+  $('b-pub').style.width=pct('published');$('b-att').style.width=pct('attention');$('b-run').style.width=pct('running');
+  $('bar').setAttribute('aria-label','全'+total+'社のうち 反映済み'+g.published+'社、要確認'+g.attention+'社、調査中'+g.running+'社、残り'+g.remaining+'社');
+  const lg='<span><i style="background:var(--ok)"></i>反映済み '+g.published+'</span><span><i style="background:var(--warn-line)"></i>要確認 '+g.attention+'</span><span><i style="background:var(--primary)"></i>調査中 '+g.running+'</span><span><i style="background:#e7edf4;border:1px solid var(--line-strong)"></i>残り '+g.remaining+'</span><span style="margin-left:auto">全'+total+'社</span>';
+  if(lastSig.lg!==lg){lastSig.lg=lg;$('legend').innerHTML=lg}
+  // metrics
+  const pubs=ST.companies.filter(c=>c.state==='published');
+  const avg=pubs.length?pubs.reduce((s,c)=>s+c.cost,0)/pubs.length:null;
+  const est=ST.sheet.filter(r=>r.state==='est').length;
+  setHTML('m-pub',g.published+'<small>/ '+total+'社</small>');
+  setHTML('m-rows',ST.sheet.length+'<small>行</small>');
+  setText('m-rows-n','公開 '+ST.sheet.filter(r=>r.state==='pub').length+'／推定 '+est+'／未確認 '+ST.sheet.filter(r=>r.state==='unk').length);
+  setText('m-cost',avg==null?'—':yen(avg));
+  setText('m-cost-n',avg==null?'反映済みの会社が出ると表示します':'AI利用料。反映済み'+pubs.length+'社の平均');
+  setHTML('m-att',g.attention+'<small>社</small>');
+  const needs=ST.companies.filter(c=>c.state==='attention'&&c.out==='judge').length;
+  setText('m-att-n',needs?'うち'+needs+'社は判断が必要':'人の判断が必要な会社はなし');
+}
+function bumpMetrics(){['m-pub','m-rows','m-cost'].forEach(id=>{const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')})}
+function setText(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t}
+function setHTML(id,h){const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}}
+
+const TABS=[['running','調査中'],['attention','要確認'],['published','反映済み'],['remaining','残り']];
+const NOTES={
+  running:'いま調査している会社です。工程が進むたびに、見つかった情報が右の詳細に追加されます。',
+  attention:'反映できなかった項目がある会社です。理由と次の対応を確認できます。一部を反映済みの会社もここに表示します。',
+  published:'営業リストへの書込みと読戻しを確認した会社です。',
+  remaining:'調査順：年間採用人数の多い順。同じ規模なら化学素材・機械メーカーを優先し、営業利益率の高い順です。'
+};
+function renderTabs(){
+  const g=counts();
+  const sig=TABS.map(t=>g[t[0]]).join(',')+ST.tab;
+  if(lastSig.tabs===sig)return;lastSig.tabs=sig;
+  $('tabs').innerHTML=TABS.map(([k,l])=>'<button class="tab t-'+k+'" role="tab" id="tab-'+k+'" aria-selected="'+(ST.tab===k)+'" tabindex="'+(ST.tab===k?0:-1)+'" data-tab="'+k+'">'+l+'<span class="n'+(k==='attention'&&g[k]?' has':'')+'">'+g[k]+'</span></button>').join('');
+  setText('group-note',NOTES[ST.tab]);
+  $('rows').setAttribute('aria-labelledby','tab-'+ST.tab);
+}
+
+function matches(c){
+  const q=ST.q.trim().toLowerCase();if(!q)return true;
+  return (c.name+' '+c.id+' '+c.ind+' '+c.pref).toLowerCase().includes(q);
+}
+function rowSig(c){return [c.id,c.state,c.step,c.paused,ST.sel===c.id,c.state==='running'?visibleLog(c,c.step).length:0].join('|')}
+function renderRows(){
+  const list=ST.companies.filter(c=>c.state===ST.tab&&matches(c));
+  const sig=ST.tab+'#'+ST.q+'#'+list.map(rowSig).join(';');
+  if(lastSig.rows!==sig){
+    lastSig.rows=sig;
+    const ul=$('rows');
+    if(!list.length){
+      const total=ST.companies.filter(c=>c.state===ST.tab).length;
+      let msg;
+      if(ST.q&&total){
+        const other=ST.companies.filter(c=>matches(c)&&c.state!==ST.tab);
+        msg='<b>「'+esc(ST.q)+'」に一致する会社はこのタブにありません</b>'+(other.length?'他のタブに'+other.length+'社あります：'+other.map(c=>esc(short(c.name))+'（'+TABS.find(t=>t[0]===c.state)[1]+'）').join('、'):'会社名の一部や業種名で探せます。');
+      }else msg={
+        running:ST.status==='idle'?'<b>まだ調査を始めていません</b>「残りを順番に調査する」を押すと、3社ずつ並行して調査します。':ST.status==='paused'?'<b>一時停止中です</b>「再開する」で続きから調査します。':'<b>調査中の会社はありません</b>残りの会社はすべて調査済みです。',
+        attention:'<b>要確認の会社はありません</b>',
+        published:'<b>反映済みの会社はまだありません</b>',
+        remaining:'<b>残りの会社はありません</b>「会社を追加」から調査したい会社を入れられます。'
+      }[ST.tab];
+      ul.innerHTML='<li class="empty">'+msg+'</li>';
+    }else{
+      const remOrder=remaining();
+      ul.innerHTML=list.map(c=>rowHTML(c,remOrder.indexOf(c))).join('');
+    }
+  }
+  // live progress (cheap updates)
+  running().forEach(c=>{
+    const f=document.querySelector('#rows [data-id="'+c.id+'"] .fill');
+    if(f)f.style.width=Math.min(100,c.prog*100)+'%';
+  });
+}
+function trackHTML(c){
+  return '<div class="track" aria-hidden="true">'+STEP_SHORT.map((s,i)=>{
+    let cls='seg';
+    if(c.stopAt===i&&c.state==='attention')cls+=' stop';
+    else if(i<c.step||c.step===5)cls+=' done';
+    else if(i===c.step&&c.state==='running')cls+=' cur';
+    return '<div class="'+cls+'">'+(i===c.step&&c.state==='running'?'<span class="fill"></span>':'')+s+'</div>';
+  }).join('')+'</div>';
+}
+function rowHTML(c,order){
+  const sel=ST.sel===c.id;
+  let side='',extra='';
+  const meta='<span>'+esc(c.ind)+'</span><span>'+esc(c.pref)+'</span>'+(c.hire?'<span>年間採用 約'+c.hire+'名</span>':'')+(c.margin?'<span>営業利益率 '+c.margin.toFixed(1)+'％</span>':'');
+  if(c.state==='running'){
+    const lg=visibleLog(c,c.step);
+    side=companyChip(c)+'<span class="num">'+(c.step+1)+' / 5 工程</span>';
+    extra=trackHTML(c)+(c.paused
+      ?'<div class="row-activity paused">'+ic('i-pause')+'「'+STEPS[c.step]+'」の手前で保存して停止しています</div>'
+      :'<div class="row-activity"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(lg[lg.length-1]||STEPS[c.step])+'</div>');
+  }else if(c.state==='attention'){
+    side=companyChip(c)+'<span>'+(c.rows.length?c.rows.length+'行を反映済み':'未反映')+'</span>';
+    extra=trackHTML(c)+'<div class="row-reason">'+ic(REASONS[c.out].icon)+'<span>'+esc(REASONS[c.out].text)+'</span></div>';
+  }else if(c.state==='published'){
+    const est=c.rows.filter(r=>r.state==='est').length;
+    side=companyChip(c)+'<span class="num">'+c.rows.length+'行　'+yen(c.cost)+'</span>';
+    extra='<div class="row-meta" style="grid-column:1/-1">'+'<span>窓口 '+c.channels.filter(x=>x.state!=='ex').length+'件</span><span>担当者 '+c.people.length+'名</span><span>推定メール '+est+'件</span></div>';
+  }else{
+    side='<span class="num">'+(order+1)+'番目</span>';
+  }
+  return '<li class="row" tabindex="0" data-id="'+c.id+'" aria-current="'+sel+'">'+
+    '<div><div class="row-name">'+esc(c.name)+'</div><div class="row-meta">'+meta+'</div></div>'+
+    '<div class="row-side">'+side+'</div>'+extra+'</li>';
+}
+
+/* ---------- detail ---------- */
+function detailSig(c){
+  if(!c)return 'none';
+  const f=found(c);
+  return [c.id,c.state,c.step,c.paused,c.rows.length,f.channels.length,f.people.length,f.verified,STEPS.map((_,i)=>visibleLog(c,i).length).join('')].join('|');
+}
+let prevDetail={id:null,logs:{},contacts:0,people:0};
+function renderDetail(){
+  const c=ST.companies.find(x=>x.id===ST.sel);
+  const sig=detailSig(c);
+  if(lastSig.detail===sig)return;lastSig.detail=sig;
+  const el=$('detail');
+  if(!c){el.innerHTML='<div class="d-empty"><svg viewBox="0 0 24 24" class="i"><circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/></svg><p>会社を選ぶと、調査の工程・見つかった担当者と連絡先・根拠をここに表示します。</p></div>';return}
+  const same=prevDetail.id===c.id;
+  const body=el.querySelector('.d-body');const scroll=same&&body?body.scrollTop:0;
+  const f=found(c);
+  const R=c.state==='attention'?REASONS[c.out]:null;
+
+  let h='<div class="d-head"><div style="display:flex;align-items:flex-start;gap:8px"><h2 class="d-title" id="d-title">'+esc(c.name)+'</h2>'+
+    '<button class="btn btn-ghost btn-sm d-close" id="d-close" aria-label="詳細を閉じる">'+ic('i-x')+'</button></div>'+
+    '<div class="d-facts"><span>'+esc(c.id)+'</span><span>'+esc(c.ind)+'</span><span>'+esc(c.pref)+'</span>'+(c.hire?'<span>年間採用 約'+c.hire+'名（2025年度）</span>':'')+(c.margin?'<span>営業利益率 '+c.margin.toFixed(1)+'％</span>':'')+'</div>'+
+    '<div class="d-status">'+companyChip(c)+(c.state==='running'?'<span class="muted">'+(c.step+1)+' / 5：'+STEPS[c.step]+'</span>':'')+'</div>';
+  if(R){
+    h+='<div class="alert" role="status"><div class="alert-kind">'+ic(R.icon)+esc(R.kind)+'</div><p>'+esc(R.text)+'</p><p class="next">'+esc(R.next)+'</p>'+
+      (c.out==='judge'?'<div class="acts"><button class="btn btn-primary btn-sm" data-judge="大阪府">大阪府の法人を対象にする</button><button class="btn btn-ghost btn-sm" data-judge="静岡県">静岡県の法人を対象にする</button></div>':'')+'</div>';
+  }
+  h+='</div><div class="d-body">';
+
+  // summary
+  const est=c.rows.filter(r=>r.state==='est').length;
+  h+='<section class="d-sec"><div class="summary">'+
+    '<div><span>営業リストに反映</span><b>'+(c.rows.length?c.rows.length+'行':'—')+'</b></div>'+
+    '<div><span>うち推定メール</span><b>'+(c.rows.length?est+'件':'—')+'</b></div>'+
+    '<div><span>調査費用</span><b>'+(c.state==='remaining'?'—':c.state==='running'?yen(c.cost*(c.step+c.prog)/5):yen(c.cost))+'</b></div>'+
+    '</div></section>';
+
+  // steps (live: shown first / finished: shown last with logs folded)
+  const live=c.state==='running'||c.state==='remaining';
+  const afterSummary=h.length;
+  let sh='<section class="d-sec"><h3>工程<span class="aside">'+(c.state==='remaining'?'まだ始まっていません':c.state==='published'?'すべて完了':'')+'</span></h3><ol class="steps">';
+  STEPS.forEach((s,i)=>{
+    let cls='pending',mark=String(i+1);
+    const stopped=c.state==='attention'&&c.stopAt===i;
+    if(stopped){cls='stop';mark='!'}
+    else if(i<c.step||c.step===5){cls='done';mark='<svg class="i" style="width:12px;height:12px;stroke-width:3"><use href="#i-check"/></svg>'}
+    else if(i===c.step&&c.state==='running'){cls=c.paused?'stop':'cur';mark=c.paused?'Ⅱ':''}
+    const lg=visibleLog(c,i);
+    const prevN=same?(prevDetail.logs[i]||0):lg.length;
+    const logH=lg.length?'<ul class="step-log">'+lg.map((m,k)=>'<li'+(k>=prevN?' class="new"':'')+'>'+esc(m)+'</li>').join('')+'</ul>':'';
+    sh+='<li class="step '+cls+'"><span class="dot">'+mark+'</span><span class="step-name">'+s+'</span><span class="step-time">'+(c.times[i]&&cls!=='pending'?c.times[i]:'')+'</span>'+
+      (!logH?'':(live||stopped)?logH:'<details class="more" style="grid-column:2/-1"><summary>記録を見る</summary>'+logH+'</details>')+'</li>';
+    prevDetail.logs[i]=lg.length;
+  });
+  sh+='</ol></section>';
+
+  // channels
+  h+='<section class="d-sec"><h3>企業の窓口<span class="aside">フォーム・電話・メール</span></h3>';
+  if(!f.channels.length)h+='<div class="placeholder">'+(c.state==='remaining'?'調査後に表示します。':'公開調査の工程で探しています…')+'</div>';
+  else{
+    h+='<div class="contacts">'+f.channels.map((ch,k)=>{
+      const isNew=same&&k>=prevDetail.contacts;
+      return '<div class="contact'+(isNew?' new':'')+'"><div class="contact-top"><span class="contact-kind">'+esc(ch.label)+'</span><span class="contact-val'+(ch.kind==='電話'?' num':'')+'">'+esc(ch.value)+'</span>'+stateChip(ch.state)+'</div>'+
+        (ch.exNote?'<div class="muted" style="margin-top:4px;color:#8a3b3b">'+esc(ch.exNote)+'</div>':'')+
+        '<details class="more"><summary>根拠を見る</summary><div class="evidence"><q>'+esc(ch.src.q)+'</q>'+esc(ch.src.t)+'　<a href="#" data-fake-link>'+esc(ch.src.u)+'</a></div></details></div>';
+    }).join('')+'</div>';
+    if(c.out==='retry')h+='<div class="placeholder">採用窓口のメールは、採用サイトの再取得後に確認します。</div>';
+  }
+  h+='</section>';
+  prevDetail.contacts=f.channels.length;
+
+  // people
+  h+='<section class="d-sec"><h3>担当者<span class="aside">採用・AI/DXの担当</span></h3>';
+  if(!f.people.length){
+    h+='<div class="placeholder">'+(c.state==='remaining'?'調査後に表示します。':c.stopAt!=null?'この工程まで進んでいません。':'担当者・連絡先の探索工程で探します。')+'</div>';
+  }else{
+    h+='<div class="contacts">'+f.people.map((p,k)=>{
+      const isNew=same&&k>=prevDetail.people;
+      const em=p.email;
+      const emState=em.state==='est'&&!f.verified?'chk':em.state;
+      let emailLine='<div class="p-line"><span class="k">メール</span><span class="v">'+(em.value?esc(em.value):'<span class="muted">'+esc(em.why)+'</span>')+'</span>'+stateChip(emState)+
+        (em.state==='est'?'<ul class="chain">'+
+          '<li><span>公開実例</span><span>'+esc(em.ex)+'</span></li>'+
+          '<li><span>実例の出典</span><span>'+esc(em.exSrc)+'</span></li>'+
+          '<li><span>命名形式</span><span>'+esc(em.fmt)+'（公開実例1件からの推定。全社共通とは断定しない）</span></li>'+
+          '<li><span>確認</span><span>'+(f.verified?esc(em.check):'宛先照会の前です')+'</span></li></ul>':'')+'</div>';
+      return '<div class="person'+(isNew?' new':'')+'"><div class="person-head"><span class="p-avatar">'+esc(p.initial)+'</span><div style="min-width:0"><div class="p-name">'+esc(p.name)+'</div><div class="p-role">'+esc(p.role)+'</div></div><span class="chip c-wait" style="margin-left:auto">'+esc(p.area)+'</span></div>'+
+        '<div class="p-lines">'+
+          '<div class="p-line"><span class="k">氏名・役職</span><span class="v">'+esc(p.src.t)+'で確認</span>'+stateChip('pub')+
+            '<details class="more" style="grid-column:1/-1"><summary>根拠を見る</summary><div class="evidence"><q>'+esc(p.src.q)+'</q><a href="#" data-fake-link>'+esc(p.src.u)+'</a></div></details></div>'+
+          '<div class="p-line"><span class="k">SNS</span><span class="v">'+(p.sns?'<a href="#" data-fake-link style="color:var(--primary);text-decoration:none">'+esc(p.sns.u)+'</a><div class="muted">'+esc(p.sns.note)+'</div>':'<span class="muted">公開プロフィールは見つかりませんでした</span>')+'</span>'+(p.sns?stateChip('pub'):stateChip('unk'))+'</div>'+
+          emailLine+
+        '</div></div>';
+    }).join('')+'</div>';
+  }
+  h+='</section>';
+  prevDetail.people=f.people.length;
+
+  // draft
+  if(f.people.length&&f.verified){
+    const p=c.people[0];
+    const subj='採用面談の記録整理を、AIで半分の手間にする方法のご紹介';
+    const txt=esc(short(c.name))+'\n'+esc(p.role)+'\n'+esc(p.family)+' 様\n\n突然のご連絡失礼いたします。貴社の'+esc(p.src.t)+'を拝見し、年間約'+c.hire+'名の採用を'+esc(DEPT[hash(c.id)%4])+'で担われていると知り、ご連絡しました。\n\n採用規模が大きいほど、面談記録の整理や合否の申し送りに時間がかかります。同じ'+esc(c.ind)+'業界の企業で、面談の要点整理を自動化した事例をご紹介できます。\n\n15分ほどお時間をいただけないでしょうか。';
+    h+='<section class="d-sec"><h3>営業文案<span class="aside">根拠をもとに下書き</span></h3><div class="draft" id="draft"><div class="draft-subj">件名：'+esc(subj)+'</div>'+txt+'</div>'+
+      '<div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn btn-ghost btn-sm" id="copy-draft">'+ic('i-copy')+'文案をコピー</button><span class="muted">送信はしません。下書きとして営業リストに保存します。</span></div></section>';
+  }
+
+  // sync
+  h+='<section class="d-sec"><h3>営業リストへの反映<span class="aside">'+(c.rows.length?'読戻し確認済み':'')+'</span></h3>';
+  if(c.rows.length){
+    h+=c.rows.map(r=>'<div class="sync-row"><span class="rn">'+r.n+'行</span><span>'+esc(r.kind)+'：'+esc(r.who)+'</span>'+stateChip(r.state)+'</div>').join('')+
+      '<button class="btn btn-ghost btn-sm" id="open-sheet" style="margin-top:10px">'+ic('i-sheet')+'営業リストで見る</button>';
+  }else{
+    h+='<div class="placeholder">'+(c.state==='running'?'根拠の確認が終わると、まとめて書き込みます。':c.state==='attention'?'反映した行はありません。':'まだ反映していません。')+'</div>';
+  }
+  h+='</section>';
+  h=live?h.slice(0,afterSummary)+sh+h.slice(afterSummary):h+sh;
+  h+='</div>';
+
+  el.innerHTML=h;
+  prevDetail.id=c.id;
+  const nb=el.querySelector('.d-body');if(nb&&same)nb.scrollTop=scroll;
+}
+
+/* ---------- sales sheet ---------- */
+function renderSheet(){
+  const fl=ST.sheetFilter;
+  const sig=ST.sheet.length+fl;
+  if(lastSig.sheet===sig)return;lastSig.sheet=sig;
+  const F=[['all','すべて'],['pub','公開'],['est','推定'],['unk','未確認']];
+  $('sheet-filters').innerHTML=F.map(([k,l])=>'<button class="filter" data-f="'+k+'" aria-pressed="'+(fl===k)+'">'+l+' '+(k==='all'?ST.sheet.length:ST.sheet.filter(r=>r.state===k).length)+'</button>').join('');
+  const rows=ST.sheet.filter(r=>fl==='all'||r.state===fl).slice().reverse();
+  const cos=new Set(ST.sheet.map(r=>r.company)).size;
+  $('sheet-sub').textContent=cos+'社・'+ST.sheet.length+'行。新しく追加した行が上に表示されます。';
+  $('sheet-empty').hidden=!!rows.length;
+  $('sheet-body').innerHTML=rows.map(r=>'<tr'+(r.t&&performance.now()-r.t<6000?' class="fresh"':'')+'><td class="rn">'+r.n+'</td><td><button class="linkish" data-open="'+r.company+'">'+esc(short(r.cname))+'</button></td><td>'+esc(r.kind)+'</td><td>'+esc(r.who)+'</td><td'+(r.kind==='電話'?' class="num"':'')+'>'+esc(r.val)+'</td><td>'+stateChip(r.state)+'</td><td><a class="src" href="#" data-fake-link title="'+esc(r.src.q)+'">'+esc(r.src.t)+'</a></td></tr>').join('');
+}
+
+/* ================= interactions ================= */
+function select(id,openPane){
+  ST.sel=id;lastSig.rows=null;
+  if(openPane!==false&&window.matchMedia('(max-width:1180px)').matches){$('detail').classList.add('open');$('scrim').classList.add('open');setTimeout(()=>{const b=$('d-close');if(b)b.focus()},50)}
+}
+function closePane(){$('detail').classList.remove('open');$('scrim').classList.remove('open')}
+
+$('main-btn').addEventListener('click',()=>{
+  const st=ST.status;
+  if(st==='idle'||st==='done'){ST.status='running';if(!running().length&&remaining().length){fill();const first=running()[0];if(first){ST.tab='running';ST.sel=first.id;lastSig.tabs=null}}toast('残り'+(remaining().length+running().length)+'社の調査を始めました')}
+  else if(st==='running'){ST.status='pausing'}
+  else if(st==='paused'){ST.status='running';running().forEach(c=>{if(c.paused){c.paused=false;c.times[c.step]=fmtClock(ST.clock)}});toast('止めた工程の続きから再開しました')}
+  lastSig.btn=null;
+});
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;ST.tab=b.dataset.tab;lastSig.tabs=null});
+$('tabs').addEventListener('keydown',e=>{
+  const i=TABS.findIndex(t=>t[0]===ST.tab);let n;
+  if(e.key==='ArrowRight')n=(i+1)%4;else if(e.key==='ArrowLeft')n=(i+3)%4;else if(e.key==='Home')n=0;else if(e.key==='End')n=3;else return;
+  e.preventDefault();ST.tab=TABS[n][0];lastSig.tabs=null;renderTabs();$('tab-'+ST.tab).focus();
+});
+$('q').addEventListener('input',e=>{ST.q=e.target.value});
+$('rows').addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)select(r.dataset.id)});
+$('rows').addEventListener('keydown',e=>{
+  const r=e.target.closest('[data-id]');if(!r)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();select(r.dataset.id)}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const s=e.key==='ArrowDown'?r.nextElementSibling:r.previousElementSibling;if(s&&s.dataset.id){select(s.dataset.id,false);renderRows();const t=document.querySelector('#rows [data-id="'+s.dataset.id+'"]');if(t)t.focus()}}
+});
+$('detail').addEventListener('click',e=>{
+  if(e.target.closest('[data-fake-link]')){e.preventDefault();toast('デモのため外部サイトは開きません');return}
+  if(e.target.closest('#d-close')){closePane();return}
+  if(e.target.closest('#open-sheet')){setView('sheet');closePane();return}
+  const j=e.target.closest('[data-judge]');
+  if(j){
+    const c=ST.companies.find(x=>x.id===ST.sel);
+    c.pref=j.dataset.judge;c.out='pub';c.stopAt=null;c.hire=150;c.margin=10.6;c.state='remaining';c.step=0;c.prog=0;c.times=[];c.cost=Math.round(rnd(c.id+'c',128,262));
+    // move to front of queue
+    ST.companies.splice(ST.companies.indexOf(c),1);
+    const firstRem=ST.companies.findIndex(x=>x.state==='remaining');
+    ST.companies.splice(firstRem<0?ST.companies.length:firstRem,0,c);
+    lastSig.tabs=null;lastSig.detail=null;
+    toast(short(c.name)+'（'+c.pref+'）を残りの先頭に戻しました');
+    return;
+  }
+  if(e.target.closest('#copy-draft')){
+    const t=$('draft').innerText;
+    const done=()=>toast('文案をコピーしました');
+    try{navigator.clipboard.writeText(t).then(done,()=>{fallbackCopy(t);done()})}catch(_){fallbackCopy(t);done()}
+  }
+});
+function fallbackCopy(t){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove()}
+$('scrim').addEventListener('click',closePane);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('detail').classList.contains('open'))closePane()});
+
+function setView(v){
+  ST.view=v;lastSig.sheet=null;
+  $('page').classList.toggle('sheet-mode',v==='sheet');
+  $('research-view').hidden=v!=='research';$('sheet-view').hidden=v!=='sheet';
+  $('v-research').setAttribute('aria-current',v==='research'?'page':'false');
+  $('v-sheet').setAttribute('aria-current',v==='sheet'?'page':'false');
+}
+$('v-research').addEventListener('click',()=>setView('research'));
+$('v-sheet').addEventListener('click',()=>setView('sheet'));
+$('sheet-filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){ST.sheetFilter=b.dataset.f;lastSig.sheet=null}});
+$('sheet-body').addEventListener('click',e=>{
+  if(e.target.closest('[data-fake-link]')){e.preventDefault();toast('デモのため外部サイトは開きません');return}
+  const b=e.target.closest('[data-open]');if(!b)return;
+  const c=ST.companies.find(x=>x.id===b.dataset.open);
+  setView('research');ST.tab=c.state;lastSig.tabs=null;select(c.id);
+});
+
+/* add companies */
+const dlg=$('add-dlg');
+$('add-btn').addEventListener('click',()=>{$('add-text').value='';$('add-err').textContent='';if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');setTimeout(()=>$('add-text').focus(),30)});
+$('add-cancel').addEventListener('click',()=>dlg.close());
+$('add-form').addEventListener('submit',e=>{
+  const names=$('add-text').value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+  const exist=new Set(ST.companies.map(c=>c.name));
+  const fresh=[...new Set(names)].filter(n=>!exist.has(n));
+  if(!names.length){e.preventDefault();$('add-err').textContent='会社名を1社以上入力してください。';return}
+  if(!fresh.length){e.preventDefault();$('add-err').textContent='入力した会社はすでにリストにあります。';return}
+  const IND=['化学素材','産業機械','精密機械','電子材料'],PREF=['東京都','大阪府','愛知県','福岡県','宮城県','京都府'];
+  fresh.slice(0,20).forEach((name,k)=>{
+    const id='C-'+String(201+ST.companies.length+k).padStart(4,'0');
+    const h=hash(name);
+    const d={id,name,slug:'co'+(h%90000+10000),ind:IND[h%4],pref:PREF[(h>>>4)%6],hire:40+h%160,margin:+(6+(h%100)/10).toFixed(1),p:[h%20,(h>>>5)%20],fmt:['given.family','family.given','g-family'][h%3],x:(h>>>9)%20,out:'pub',st:'remaining'};
+    if(d.p[0]===d.p[1])d.p[1]=(d.p[1]+1)%20;
+    ST.companies.push(buildCompany(d));
+  });
+  lastSig.tabs=null;
+  toast(fresh.length+'社を残りに追加しました'+(names.length>fresh.length?'（重複'+(names.length-fresh.length)+'社は除外）':''));
+  if(ST.status==='done')ST.status='idle';
+});
+
+/* demo controls */
+document.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>{ST.speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
+$('reset').addEventListener('click',()=>{init();lastSig={};prevDetail={id:null,logs:{},contacts:0,people:0};setView('research');toast('デモを最初の状態に戻しました')});
+
+/* toasts */
+function toast(msg,kind){
+  const t=document.createElement('div');t.className='toast';t.innerHTML=ic(kind==='alert'?'i-alert':'i-check')+'<span>'+esc(msg)+'</span>';
+  if(kind==='alert')t.querySelector('svg').style.color='#f3c27a';
+  const box=$('toasts');box.appendChild(t);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>t.remove(),3600);
+}
+
+init();
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

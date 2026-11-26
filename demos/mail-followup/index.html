@@ -1,0 +1,1528 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Followline デモ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#ffffff; --side:#f7f8fa; --sunken:#f4f5f7; --hover:#f1f2f5;
+  --ink:#1a1d23; --ink2:#454a54; --muted:#6c727e; --faint:#9aa0aa;
+  --line:#e3e5e9; --line2:#eef0f3;
+  --accent:#3451d1; --accent-ink:#2a41a8; --accent-soft:#edf0fc; --accent-mid:#b9c4f1;
+  --ok:#16855b; --ok-soft:#e6f4ed; --bad:#c8412b; --bad-soft:#fbebe7; --warn:#a2670f; --warn-soft:#fbf2df;
+  --r-sm:6px; --r:8px; --r-lg:12px;
+  --pop: 0 10px 30px rgba(20,24,40,.14), 0 2px 6px rgba(20,24,40,.06);
+  --font: "BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- shell ---------- */
+.shell{display:flex;min-height:100vh;background:linear-gradient(to right,var(--side) 216px,var(--bg) 216px)}
+.side{width:216px;flex:none;background:var(--side);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{height:56px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line)}
+.brand-mark{width:24px;height:24px;border-radius:6px;background:var(--ink);display:grid;place-items:center}
+.brand-mark svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.brand b{font-size:15px;letter-spacing:.01em}
+.org{padding:14px 18px 6px;font-size:12px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:2px;padding:4px 10px}
+.nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r-sm);color:var(--ink2)}
+.nav a:hover{background:var(--hover);color:var(--ink)}
+.nav a[aria-current=page]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+.nav a .count{margin-left:auto;font-size:11px;color:var(--muted)}
+.side-foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:12px}
+.avatar{width:28px;height:28px;border-radius:50%;background:#dfe3ea;color:var(--ink2);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:16px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.94);backdrop-filter:blur(6px)}
+.crumbs{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;min-width:0;flex:1}
+.crumbs a:hover{color:var(--ink)}
+.crumbs .cur{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumbs svg{width:14px;height:14px}
+
+/* demo clock: clearly not part of the product */
+.democlock{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border:1px dashed #d6b25e;background:#fffaf0;border-radius:999px;font-size:12px;white-space:nowrap}
+.democlock .lbl{color:#8a6414}
+.democlock .when{font-weight:700;margin-right:6px}
+.democlock button{border:1px solid #ead39b;background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12px}
+.democlock button:hover{background:#fff3d6}
+.democlock button.ico{padding:3px 6px;display:grid;place-items:center}
+.democlock svg{width:14px;height:14px}
+
+.page{padding:28px 28px 80px;max-width:1360px;width:100%}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.ph h1{font-size:22px;line-height:1.35;margin:0 0 4px;font-weight:700}
+.ph p{margin:0;color:var(--muted);font-size:13px}
+.ph .acts{display:flex;gap:8px;flex-wrap:wrap}
+h2{font-size:15px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:12px}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;white-space:nowrap;color:var(--ink)}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:hover{background:#2e323b}
+.btn.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.go:hover{background:var(--accent-ink)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--hover)}
+.btn.danger{color:var(--bad)}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.input,.select,.textarea{width:100%;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;padding:7px 10px;font-size:13px;line-height:1.5}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.textarea{resize:vertical;min-height:120px;line-height:1.75}
+.select{appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c727e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.flabel{font-size:12px;font-weight:700;color:var(--ink2)}
+.help{font-size:12px;color:var(--muted)}
+.err{font-size:12px;color:var(--bad)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px;background:var(--sunken)}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.daypick{display:flex;gap:4px}
+.daypick button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12px}
+.daypick button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.switch{display:flex;align-items:flex-start;gap:10px;font-size:13px}
+.switch input{margin-top:3px;accent-color:var(--accent)}
+
+/* ---------- surfaces ---------- */
+.panel{border:1px solid var(--line);border-radius:var(--r-lg);background:#fff}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line2)}
+.panel-b{padding:16px 18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;align-items:center;gap:10px}
+.wrap{flex-wrap:wrap}
+.spacer{flex:1}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r-lg);margin-bottom:20px}
+.stat{padding:16px 20px;border-left:1px solid var(--line2)}
+.stat:first-child{border-left:0}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:26px;font-weight:700;line-height:1.25;margin-top:4px}
+.stat .v small{font-size:13px;font-weight:400;color:var(--muted);margin-left:3px}
+.stat .d{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* tables */
+.tbl-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:400;font-size:12px;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fff}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:#fafbfc}
+.tbl tr.sel td{background:var(--accent-soft)}
+.tbl .r{text-align:right}
+.tbl .nowrap{white-space:nowrap}
+.tbl .strong{font-weight:700}
+.tbl .muted{color:var(--muted)}
+@keyframes flash{0%{background:#fff3c4}100%{background:transparent}}
+.tbl tr.flash td{animation:flash 2.4s ease-out}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;white-space:nowrap;background:var(--sunken);color:var(--ink2)}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
+.badge.plain::before{display:none}
+.b-active{background:var(--accent-soft);color:var(--accent-ink)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-bad{background:var(--bad-soft);color:var(--bad)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-mute{background:var(--sunken);color:var(--muted)}
+.b-draft{background:#fff;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* progress bar (stacked) */
+.pbar{display:flex;gap:2px;height:8px;width:160px;min-width:120px}
+.pbar span{border-radius:2px;height:100%}
+.pbar .s{background:var(--accent)}
+.pbar .o{background:var(--ok)}
+.pbar .x{background:var(--bad)}
+.pbar .q{background:#e2e5ea}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+/* step dots in tables */
+.dots{display:flex;gap:4px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;border:1.5px solid var(--faint);color:var(--muted);background:#fff}
+.dot.sent{background:var(--accent);border-color:var(--accent);color:#fff}
+.dot.cancel{border-style:dashed;border-color:#c9cdd4;color:#c0c4cb}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs a{padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.tabs .n{font-size:11px;color:var(--muted);font-weight:400}
+
+/* filter chips */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;color:var(--ink2)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip .n{margin-left:4px;opacity:.7}
+.search{position:relative;width:240px}
+.search svg{position:absolute;left:9px;top:9px;color:var(--faint);width:15px;height:15px}
+.search input{padding-left:30px}
+
+/* ---------- sequence editor ---------- */
+.seq{position:relative}
+.step{border:1px solid var(--line);border-radius:var(--r-lg);background:#fff}
+.step.open{border-color:#c9d1f3;box-shadow:0 0 0 3px var(--accent-soft)}
+.step-h{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;border-radius:var(--r-lg)}
+.step-h:hover{background:#fafbfc}
+.step.open .step-h{border-bottom:1px solid var(--line2);border-radius:var(--r-lg) var(--r-lg) 0 0}
+.step-no{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.step-t{min-width:0;flex:1}
+.step-t b{display:block;font-size:14px}
+.step-t b span{display:inline}
+.step-t>span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step-b{padding:16px;display:flex;flex-direction:column;gap:14px}
+.gap{display:flex;align-items:center;gap:10px;padding:10px 0 10px 13px;margin-left:0;position:relative;font-size:13px;color:var(--ink2)}
+.gap::before{content:"";position:absolute;left:29px;top:0;bottom:0;border-left:2px dotted #c5cad3}
+.gap .wait{margin-left:36px;display:flex;align-items:center;gap:8px;background:var(--sunken);border:1px solid var(--line2);border-radius:999px;padding:4px 6px 4px 12px}
+.gap .wait input{width:58px;height:26px;text-align:right;padding:2px 8px}
+.vars{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.var{border:1px dashed #b9c4f1;background:var(--accent-soft);color:var(--accent-ink);border-radius:4px;padding:1px 8px;font-size:12px;cursor:pointer}
+.var:hover{background:#dfe5fb}
+.addstep{margin-top:12px;width:100%;height:44px;border:1px dashed var(--line);border-radius:var(--r-lg);background:#fff;color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.addstep:hover{background:var(--sunken)}
+.note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r);background:var(--sunken);font-size:12px;color:var(--ink2)}
+.note.warn{background:var(--warn-soft);color:#6f4a0d}
+.note svg{margin-top:2px}
+
+/* email preview */
+.mail{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.mail-h{background:var(--sunken);padding:10px 14px;font-size:12px;display:grid;grid-template-columns:44px 1fr;gap:3px 8px}
+.mail-h dt{color:var(--muted)}
+.mail-h dd{margin:0;overflow-wrap:anywhere}
+.mail-s{padding:12px 14px 0;font-weight:700;font-size:14px}
+.mail-body{padding:10px 14px 16px;white-space:pre-wrap;font-size:13px;line-height:1.85;overflow-wrap:anywhere}
+mark.v{background:#eef1fd;color:inherit;border-bottom:1.5px solid var(--accent-mid);padding:0 1px;border-radius:2px}
+mark.v.empty{background:var(--warn-soft);border-color:#e6c27a;color:#7a5410}
+.sticky{position:sticky;top:76px}
+
+/* ---------- timeline ---------- */
+.tl-wrap{border:1px solid var(--line);border-radius:var(--r-lg);overflow:auto;max-height:640px;position:relative;background:#fff}
+.tl{position:relative;min-width:max-content}
+.tl-row{display:flex;height:44px;border-bottom:1px solid var(--line2)}
+.tl-row.click{cursor:pointer}
+.tl-row.click:hover .tl-who,.tl-row.click:hover .tl-track{background:#fafbfc}
+.tl-row.flash .tl-who{animation:flash 2.4s ease-out}
+.tl-who{position:sticky;left:0;z-index:3;width:250px;flex:none;background:#fff;border-right:1px solid var(--line);padding:4px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.tl-who b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-who span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
+.tl-track{position:relative;flex:none}
+.tl-head{position:sticky;top:0;z-index:5;background:#fff;height:auto;border-bottom:1px solid var(--line)}
+.tl-head .tl-who{z-index:6;justify-content:flex-end;font-size:11px;color:var(--muted);padding-bottom:6px}
+.tl-day{position:absolute;top:0;bottom:0;text-align:center;font-size:11px;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:6px;line-height:1.3}
+.tl-day b{font-size:12px;color:var(--ink2);font-weight:400}
+.tl-day.today b{background:var(--ink);color:#fff;border-radius:4px;padding:0 4px;font-weight:700}
+.tl-day .mo{font-size:10px;color:var(--ink2);font-weight:700}
+.tl-count .tl-day{justify-content:center;padding:0;font-size:11px}
+.tl-count .tl-day.past{color:var(--ink2)}
+.tl-count .tl-day.zero{color:#d2d5db}
+.tl-bg{position:absolute;top:0;bottom:0;pointer-events:none;z-index:0}
+.tl-bg.off{background:repeating-linear-gradient(135deg,#f5f6f8 0 4px,#fbfbfc 4px 8px)}
+.tl-now{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--ink);z-index:4;pointer-events:none;transition:left .9s cubic-bezier(.2,.7,.2,1)}
+.tl-line{position:absolute;top:21px;height:2px;background:var(--accent-mid);z-index:1}
+.tl-line.future{background:none;border-top:2px dashed #c9cfda;height:0}
+.mk{position:absolute;top:12px;width:20px;height:20px;margin-left:-10px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;z-index:2;box-shadow:0 0 0 2px #fff}
+.mk.sent{background:var(--accent);color:#fff}
+.mk.plan{background:#fff;border:1.5px solid #8f96a3;color:var(--ink2)}
+.mk.cancel{background:#fff;border:1.5px dashed #c9cdd4;color:#c0c4cb}
+.mk.reply{background:var(--ok);color:#fff;border-radius:5px}
+.mk.optout{background:var(--warn);color:#fff;border-radius:5px}
+.mk.bounce{background:var(--bad);color:#fff}
+.mk svg{width:12px;height:12px;stroke-width:2.6}
+.tl-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-bottom:12px}
+.tl-legend .mk{position:static;margin:0 6px 0 0;display:inline-grid;vertical-align:middle;width:16px;height:16px;font-size:9px;box-shadow:none}
+.tl-legend .mk svg{width:10px;height:10px}
+
+/* chart */
+.chart{display:flex;align-items:flex-end;gap:3px;height:240px;padding-top:10px;position:relative}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;cursor:default}
+.chart .bar{width:100%;max-width:22px;border-radius:4px 4px 0 0;background:var(--accent);min-height:0}
+.chart .bar.fut{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-mid)}
+.chart .col:hover .bar{filter:brightness(.9)}
+.chart-x{display:flex;gap:3px;margin-top:6px;border-top:1px solid var(--line)}
+.chart-x span{flex:1;text-align:center;font-size:10px;color:var(--muted);padding-top:4px}
+.chart-x span.today{color:var(--ink);font-weight:700}
+.chart .todayline{position:absolute;top:0;bottom:0;border-left:1px dashed var(--ink2)}
+
+/* lists inside panels */
+.ilist{display:flex;flex-direction:column}
+.ilist a,.ilist .it{display:flex;gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--line2)}
+.ilist a:first-child,.ilist .it:first-child{border-top:0}
+.ilist a:hover{background:#fafbfc}
+.ilist .when{width:92px;flex:none;font-size:12px;color:var(--ink2)}
+.ilist .what{min-width:0;flex:1}
+.ilist .what b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ilist .what span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 18px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ---------- wizard ---------- */
+.stepper{display:flex;gap:0;margin-bottom:22px;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.stepper div{flex:1;display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:13px;color:var(--muted);border-left:1px solid var(--line2);background:#fff}
+.stepper div:first-child{border-left:0}
+.stepper i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
+.stepper .on{color:var(--ink);font-weight:700;background:var(--sunken)}
+.stepper .on i{background:var(--ink);border-color:var(--ink);color:#fff}
+.stepper .done i{background:var(--accent);border-color:var(--accent);color:#fff}
+.drop{border:1.5px dashed #c8cdd6;border-radius:var(--r-lg);padding:34px 20px;text-align:center;background:var(--sunken);cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:24px;height:24px;color:var(--muted)}
+.drop b{display:block;margin-top:8px}
+.wiz-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line2)}
+.summary-line{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+.summary-line b{font-size:18px;margin-right:2px}
+
+/* ---------- drawer / modal / toast ---------- */
+.scrim{position:fixed;inset:0;background:rgba(20,24,34,.28);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:100%;background:#fff;z-index:41;box-shadow:var(--pop);display:flex;flex-direction:column;animation:slidein .22s ease-out}
+@keyframes slidein{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+.drawer-h{padding:18px 22px 14px;border-bottom:1px solid var(--line2)}
+.drawer-b{padding:18px 22px 40px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:20px}
+.kv{display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.next{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;gap:12px;align-items:center}
+.next .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.hist{list-style:none;margin:0;padding:0;position:relative}
+.hist::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;border-left:2px solid var(--line2)}
+.hist li{position:relative;padding:0 0 16px 32px}
+.hist .mk{left:0;top:0;margin:0;width:20px;height:20px}
+.hist .t{font-size:12px;color:var(--muted)}
+.hist .h{font-size:13px;font-weight:700}
+.hist .x{font-size:12px;color:var(--ink2)}
+.hist li.fut .h{color:var(--ink2);font-weight:400}
+.hist details summary{font-size:12px;color:var(--accent-ink);cursor:pointer;margin-top:2px}
+.hist .quote{margin-top:6px;border-left:3px solid var(--ok);background:var(--ok-soft);padding:8px 10px;border-radius:0 6px 6px 0;font-size:12px;line-height:1.7}
+.hist .quote.w{border-color:var(--warn);background:var(--warn-soft)}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);max-height:calc(100% - 40px);overflow:auto;background:#fff;border-radius:var(--r-lg);box-shadow:var(--pop);z-index:51;animation:pop .16s ease-out}
+.modal-scrim{position:fixed;inset:0;background:rgba(20,24,34,.36);z-index:50}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-48%)}to{opacity:1;transform:translate(-50%,-50%)}}
+.modal-h{padding:20px 22px 6px}
+.modal-h h2{font-size:16px}
+.modal-b{padding:10px 22px 4px;display:flex;flex-direction:column;gap:14px}
+.modal-f{padding:16px 22px 20px;display:flex;justify-content:flex-end;gap:8px}
+.confirm-list{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--r)}
+.confirm-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--line2);font-size:13px}
+.confirm-list li:first-child{border-top:0}
+.confirm-list li span{color:var(--muted)}
+.toasts{position:fixed;bottom:44px;right:16px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.toast{background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:13px;box-shadow:var(--pop);display:flex;gap:12px;align-items:center;animation:pop2 .2s ease-out;max-width:90vw}
+.toast .tn{display:flex;gap:10px;font-size:12px;opacity:.85}
+@keyframes pop2{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tip{position:fixed;z-index:70;background:var(--ink);color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre-line;max-width:260px;line-height:1.55;box-shadow:var(--pop)}
+.demo-badge{position:fixed;right:14px;bottom:12px;z-index:30;font-size:11px;color:#8a6414;background:#fffaf0;border:1px dashed #d6b25e;border-radius:999px;padding:3px 10px}
+
+.hide-sm{}
+@media (max-width:1100px){
+  .grid2{grid-template-columns:1fr}
+  .sticky{position:static}
+  .democlock .lbl{display:none}
+}
+@media (max-width:860px){
+  .shell{flex-direction:column}
+  .side{width:auto;height:auto;position:static;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
+  .brand{border-bottom:0;height:52px;padding:0 14px}
+  .org,.side-foot{display:none}
+  .nav{flex-direction:row;padding:6px}
+  .nav a{white-space:nowrap}
+  .nav a .count{display:none}
+  .topbar{height:auto;min-height:52px;flex-wrap:wrap;padding:8px 16px;position:static}
+  .page{padding:20px 16px 80px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(3){border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--line2)}
+  .stepper span{display:none}
+  .shell{background:var(--bg)}
+  .main{min-width:0}
+  .democlock{flex-wrap:wrap;white-space:normal;border-radius:12px;padding:6px 8px}
+  .democlock .when{width:100%}
+  .tl-who{width:150px}
+  .search{width:100%}
+  .hide-sm{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="demo-badge">デモ（架空データ）</div>
+<script>
+"use strict";
+/* =========================================================
+   Followline デモ — 送信リストごとに初回メールとフォローを自動送信する
+   すべて架空データ。実際のメール送信・外部通信は行わない。
+   ========================================================= */
+const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const STORE_KEY = "followline-demo-v1";
+const START_CLOCK = new Date(2026, 10, 25, 10, 30).getTime(); // 2026/11/25(水) 10:30
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+
+/* ---------- utils ---------- */
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = (p) => p + Math.random().toString(36).slice(2, 9);
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const pad = (n) => String(n).padStart(2, "0");
+function fD(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`; }
+function fT(t) { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fDT(t) { return t == null ? "—" : `${fD(t)} ${fT(t)}`; }
+function fFull(t) { const d = new Date(t); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${WD[d.getDay()]}) ${fT(t)}`; }
+function dayStart(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function rel(t) {
+  if (t == null) return "";
+  const diff = t - S.clock;
+  if (diff < 0) return "";
+  if (diff < HOUR) return `あと${Math.max(1, Math.round(diff / MIN))}分`;
+  if (dayStart(t) === dayStart(S.clock)) return `あと${Math.round(diff / HOUR)}時間`;
+  const days = Math.round((dayStart(t) - dayStart(S.clock)) / DAY);
+  return days === 1 ? "明日" : `${days}日後`;
+}
+const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+
+const ICONS = {
+  dash: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  left: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  paste: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+  ff: '<polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/>',
+};
+const ic = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------- labels ---------- */
+const SET_STATUS = { draft: ["下書き", "b-draft"], running: ["配信中", "b-active"], paused: ["一時停止", "b-warn"], done: ["完了", "b-mute"] };
+const R_STATE = {
+  pending: ["未開始", "b-draft"], active: ["フォロー中", "b-active"], completed: ["全段送信済み", "b-mute"],
+  replied: ["返信あり", "b-ok"], optout: ["配信停止希望", "b-warn"], bounced: ["不達", "b-bad"], stopped: ["手動で停止", "b-mute"],
+};
+const KIND = { positive: "前向き", info: "情報収集", later: "時期を改めて", optout: "配信停止希望" };
+const REPLY_TEXT = {
+  positive: "ご連絡ありがとうございます。ちょうど社内で検討を始めたところでした。来週どこかで30分ほどお話を伺えますでしょうか。",
+  info: "資料を拝見しました。概算の費用感と導入までの期間を教えていただけますか。社内で共有したいと思います。",
+  later: "ご案内ありがとうございます。現在は別件の対応中のため、年明けに改めてご連絡いただけますと幸いです。",
+  optout: "今後のご案内は不要です。お手数ですが配信を停止してください。",
+};
+const stepName = (k) => (k === 0 ? "初回" : `フォロー${k}`);
+const badge = (pair) => `<span class="badge ${pair[1]}">${esc(pair[0])}</span>`;
+const FIELDS = { company: "会社名", name: "氏名", last: "姓", first: "名", email: "メールアドレス", dept: "部署", title: "役職", skip: "取り込まない" };
+const VARS = ["会社名", "氏名", "姓", "部署", "役職", "担当者名", "署名"];
+
+/* ---------- fictional seed data ---------- */
+const COMPANIES = [
+  ["北辰精機", "hokushin-seiki"], ["青葉ロジテック", "aoba-logitech"], ["穂波フーズ", "honami-foods"], ["東雲メディカル", "shinonome-medical"],
+  ["白樺ソフト", "shirakaba-soft"], ["朝凪工業", "asanagi-kogyo"], ["若葉物産", "wakaba-bussan"], ["千歳ケミカル", "chitose-chemical"],
+  ["三日月テクノ", "mikazuki-techno"], ["灯火ネットワークス", "tomoshibi-net"], ["霧野マテリアル", "kirino-material"], ["秋桜電子", "kosumosu-denshi"],
+  ["楓ホールディングス", "kaede-hd"], ["柊システムズ", "hiiragi-systems"], ["雲雀運輸", "hibari-unyu"], ["琥珀ファーマ", "kohaku-pharma"],
+  ["葵テクノロジー", "aoi-tech"], ["桐ノ森機工", "kirinomori-kiko"], ["凪沙エンジニアリング", "nagisa-eng"], ["星見産業", "hoshimi-sangyo"],
+  ["月白デザイン", "geppaku-design"], ["浅葱製作所", "asagi-ss"], ["群青ロボティクス", "gunjo-robotics"], ["鈴蘭メディカル", "suzuran-medical"],
+  ["早苗食品", "sanae-foods"], ["椿森電機", "tsubakimori-denki"], ["小春ソリューションズ", "koharu-sol"], ["汐見ロジスティクス", "shiomi-logi"],
+  ["茜化成", "akane-kasei"], ["藤棚工務店", "fujidana-komuten"], ["白銀精密", "shirogane-seimitsu"], ["杉の葉テック", "suginoha-tech"],
+  ["夕凪ケミカル", "yunagi-chemical"], ["紫苑メディカル", "shion-medical"], ["蒼空システム", "sorazora-system"], ["晴嵐工業", "seiran-kogyo"],
+  ["若竹物流", "wakatake-butsuryu"], ["綾織テキスタイル", "ayaori-textile"], ["光風フーズ", "kofu-foods"], ["碧水電機", "hekisui-denki"],
+  ["野分建材", "nowaki-kenzai"], ["稲穂アグリ", "inaho-agri"], ["水鏡光学", "mizukagami-kogaku"], ["蛍石マテリアルズ", "hotaruishi-mat"],
+];
+const LAST = [["佐々木", "sasaki"], ["鈴木", "suzuki"], ["伊藤", "ito"], ["渡辺", "watanabe"], ["小林", "kobayashi"], ["加藤", "kato"], ["吉田", "yoshida"], ["山口", "yamaguchi"], ["松本", "matsumoto"], ["井上", "inoue"], ["木村", "kimura"], ["林", "hayashi"], ["清水", "shimizu"], ["森", "mori"], ["池田", "ikeda"], ["橋本", "hashimoto"], ["石川", "ishikawa"], ["前田", "maeda"], ["藤田", "fujita"], ["岡田", "okada"], ["後藤", "goto"], ["村上", "murakami"], ["近藤", "kondo"], ["坂本", "sakamoto"], ["遠藤", "endo"], ["青木", "aoki"], ["西村", "nishimura"], ["福田", "fukuda"], ["太田", "ota"]];
+const FIRST = [["大輔", "daisuke"], ["真由美", "mayumi"], ["拓也", "takuya"], ["由紀", "yuki"], ["健一", "kenichi"], ["恵", "megumi"], ["翔太", "shota"], ["陽子", "yoko"], ["誠", "makoto"], ["直樹", "naoki"], ["舞", "mai"], ["亮", "ryo"], ["香織", "kaori"], ["浩二", "koji"], ["千尋", "chihiro"], ["隆", "takashi"], ["彩花", "ayaka"], ["悠斗", "yuto"], ["理恵", "rie"], ["和也", "kazuya"]];
+const DEPTS = ["情報システム部", "経営企画部", "総務部", "営業企画部", "DX推進室", "生産管理部", "購買部", "管理本部"];
+const TITLES = ["部長", "課長", "マネージャー", "主任", "", "室長", "係長"];
+
+const SAMPLE_CSV = `会社名,部署,役職,氏名,メールアドレス,電話番号
+株式会社北辰精機,情報システム部,課長,佐々木 大輔,d.sasaki@hokushin-seiki.example.com,03-0000-0101
+青葉ロジテック株式会社,経営企画部,部長,鈴木 真由美,m.suzuki@aoba-logitech.example.com,03-0000-0102
+株式会社穂波フーズ,DX推進室,室長,伊藤 拓也,t.ito@honami-foods.example.com,03-0000-0103
+東雲メディカル株式会社,総務部,,渡辺 由紀,y.watanabe@shinonome-medical.example.com,03-0000-0104
+株式会社白樺ソフト,営業企画部,マネージャー,小林 健一,k.kobayashi@shirakaba-soft.example.com,03-0000-0105
+朝凪工業株式会社,生産管理部,主任,加藤 恵,m.kato@asanagi-kogyo.example.com,03-0000-0106
+株式会社若葉物産,管理本部,部長,吉田 翔太,s.yoshida@wakaba-bussan.example.com,03-0000-0107
+千歳ケミカル株式会社,情報システム部,係長,山口 陽子,y.yamaguchi@chitose-chemical.example.com,03-0000-0108
+株式会社三日月テクノ,DX推進室,,松本 誠,m.matsumoto@mikazuki-techno.example.com,03-0000-0109
+灯火ネットワークス株式会社,経営企画部,課長,井上 直樹,n.inoue@tomoshibi-net.example.com,03-0000-0110
+株式会社霧野マテリアル,購買部,課長,木村 舞,mai.kimura@kirino-material,03-0000-0111
+秋桜電子株式会社,総務部,部長,林 亮,r.hayashi@kosumosu-denshi.example.com,03-0000-0112
+株式会社楓ホールディングス,経営企画部,マネージャー,清水 香織,k.shimizu@kaede-hd.example.com,03-0000-0113
+株式会社北辰精機,情報システム部,課長,佐々木 大輔,d.sasaki@hokushin-seiki.example.com,03-0000-0101`;
+// サンプルCSVの宛先は、デモで見せたい反応が出るように固定しておく
+const PRESET_FATE = {
+  "m.suzuki@aoba-logitech.example.com": { replyStep: 0, delayH: 3, kind: "positive" },
+  "y.watanabe@shinonome-medical.example.com": { bounce: true },
+  "s.yoshida@wakaba-bussan.example.com": { replyStep: 0, delayH: 27, kind: "info" },
+  "n.inoue@tomoshibi-net.example.com": { replyStep: 1, delayH: 5, kind: "positive" },
+  "d.sasaki@hokushin-seiki.example.com": {},
+  "k.shimizu@kaede-hd.example.com": { replyStep: 2, delayH: 20, kind: "optout" },
+};
+function makeFate(email) {
+  if (PRESET_FATE[email]) return PRESET_FATE[email];
+  if (SAMPLE_CSV.includes(email)) return {};
+  const h = hash(email), r1 = (h % 1000) / 1000, r2 = ((h >>> 10) % 1000) / 1000, r3 = ((h >>> 20) % 1000) / 1000;
+  const kind = r3 < 0.4 ? "positive" : r3 < 0.7 ? "info" : r3 < 0.9 ? "later" : "optout";
+  const delayH = Math.round(2 + r2 * 40);
+  if (r1 < 0.05) return { bounce: true };
+  if (r1 < 0.18) return { replyStep: 0, delayH, kind };
+  if (r1 < 0.27) return { replyStep: 1, delayH, kind };
+  if (r1 < 0.33) return { replyStep: 2, delayH, kind };
+  return {};
+}
+
+const TPL_SEED = [
+  { id: "t1", name: "初回のご挨拶（課題提起）", subject: "{会社名}様の問い合わせ対応について、ひとつご提案です",
+    body: "{会社名}\n{部署} {氏名}様\n\n突然のご連絡失礼いたします。サンプル商事の{担当者名}と申します。\n\n{会社名}様のように複数拠点で営業されている企業さま向けに、\n問い合わせ対応の手作業を減らす仕組みづくりをお手伝いしています。\n\n同じ規模の企業さまでは、月40時間ほどの作業を削減できた例があります。\n15分ほどオンラインでご説明できる日時はありますでしょうか。\n\n{署名}" },
+  { id: "t2", name: "フォロー：先日のご案内", subject: "先日のご案内について（{会社名}様）",
+    body: "{氏名}様\n\n先日ご連絡いたしましたサンプル商事の{担当者名}です。\nお忙しいところ恐れ入ります。\n\n他社さまでの改善事例を1枚にまとめた資料がございます。\nご興味があれば、このメールにご返信いただくだけでお送りします。\n\n{署名}" },
+  { id: "t3", name: "フォロー：最後のご連絡", subject: "最後のご連絡です（{会社名}様）",
+    body: "{氏名}様\n\nたびたびのご連絡失礼いたします。サンプル商事の{担当者名}です。\n\nこちらからのご案内は今回で最後にいたします。\n時期が合わないようでしたら、またご都合のよいときにお声がけください。\n\n{署名}" },
+  { id: "t4", name: "展示会お礼", subject: "展示会ではありがとうございました（{会社名}様）",
+    body: "{会社名}\n{氏名}様\n\n先日の展示会では弊社ブースにお立ち寄りいただき、ありがとうございました。\nサンプル商事の{担当者名}です。\n\nお話しした内容の資料をお送りします。ご不明点があればお気軽にご返信ください。\n\n{署名}" },
+];
+const MEMBER_SEED = [
+  { id: "u1", name: "佐藤 美咲", email: "m.sato@sample-shoji.example.com", role: "管理者", active: true, sig: "――――――――\nサンプル商事株式会社 営業部\n佐藤 美咲\nm.sato@sample-shoji.example.com" },
+  { id: "u2", name: "高橋 健太", email: "k.takahashi@sample-shoji.example.com", role: "メンバー", active: true, sig: "――――――――\nサンプル商事株式会社 営業部\n高橋 健太\nk.takahashi@sample-shoji.example.com" },
+  { id: "u3", name: "中村 彩", email: "a.nakamura@sample-shoji.example.com", role: "メンバー", active: true, sig: "――――――――\nサンプル商事株式会社 営業部\n中村 彩\na.nakamura@sample-shoji.example.com" },
+  { id: "u4", name: "田中 優", email: "y.tanaka@sample-shoji.example.com", role: "メンバー", active: false, sig: "" },
+];
+
+function stepsFrom(ids, offsets) {
+  return ids.map((id, k) => { const t = TPL_SEED.find((x) => x.id === id); return { id: uid("st"), offsetDays: offsets[k], subject: t.subject, body: t.body }; });
+}
+function genRecipients(seed, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const c = COMPANIES[(seed * 7 + i * 5) % COMPANIES.length];
+    const l = LAST[(seed * 3 + i * 7) % LAST.length], f = FIRST[(seed + i * 3) % FIRST.length];
+    const email = `${f[1][0]}.${l[1]}@${c[1]}.example.com`;
+    out.push(newRecipient({
+      company: (i % 3 === 0 ? `${c[0]}株式会社` : `株式会社${c[0]}`), name: `${l[0]} ${f[0]}`,
+      dept: DEPTS[(seed + i) % DEPTS.length], title: TITLES[(seed * 2 + i) % TITLES.length], email,
+    }, i));
+  }
+  return out;
+}
+function newRecipient(d, idx) {
+  return { id: uid("r"), idx, company: d.company || "", name: d.name || "", dept: d.dept || "", title: d.title || "", email: d.email,
+    state: "pending", sent: [], events: [], firstSentAt: null, pending: null, fate: makeFate(d.email) };
+}
+function newSet(o) {
+  return Object.assign({ id: uid("s"), status: "draft", createdAt: S.clock, startedAt: null, resumedAt: null, doneAt: null, senderId: "u1",
+    window: { days: [1, 2, 3, 4, 5], start: 9, end: 19 }, intervalMin: 2, source: "CSV取り込み", recipients: [],
+    steps: stepsFrom(["t1", "t2", "t3"], [0, 7, 14]) }, o);
+}
+
+function seed() {
+  S = { v: 1, clock: START_CLOCK, sets: [], members: JSON.parse(JSON.stringify(MEMBER_SEED)), templates: JSON.parse(JSON.stringify(TPL_SEED)) };
+  const d = (m, day, h, mi = 0) => new Date(2026, m - 1, day, h, mi).getTime();
+  const a = newSet({ name: "製造業 情報システム部 11月", senderId: "u1", createdAt: d(11, 10, 16), startedAt: d(11, 11, 10), status: "running", recipients: genRecipients(1, 36), source: "CSV取り込み（製造業リスト.csv）" });
+  const b = newSet({ name: "物流 展示会来場者フォロー", senderId: "u2", createdAt: d(10, 20, 11), startedAt: d(10, 21, 13), status: "running", recipients: genRecipients(4, 24), steps: stepsFrom(["t4", "t2", "t3"], [0, 5, 12]), source: "CSV取り込み（展示会名刺.csv）" });
+  const c = newSet({ name: "医療機器メーカー 新規開拓", senderId: "u3", createdAt: d(11, 19, 18), startedAt: d(11, 20, 14), status: "running", recipients: genRecipients(9, 28), source: "貼り付け" });
+  const e = newSet({ name: "SaaS 経営企画 12月", senderId: "u1", createdAt: d(11, 24, 17), recipients: genRecipients(13, 18), source: "CSV取り込み（経営企画.csv）" });
+  for (const s of [a, b, c]) s.recipients.forEach((r) => (r.state = "active"));
+  S.sets = [e, c, a, b];
+  advanceTo(START_CLOCK, true);
+}
+
+/* ---------- scheduling engine ---------- */
+function fitWindow(t, win, staggerMs) {
+  let d = new Date(t);
+  for (let i = 0; i < 15; i++) {
+    const s = new Date(d); s.setHours(win.start, 0, 0, 0);
+    const e = new Date(d); e.setHours(win.end, 0, 0, 0);
+    if (win.days.includes(d.getDay())) {
+      if (d < s) return s.getTime() + staggerMs;
+      if (d < e) return d.getTime();
+    }
+    d = new Date(d); d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0);
+  }
+  return t;
+}
+/* 宛先 r の k 段目の送信予定時刻（first: 初回の送信時刻、floor: これより前には送らない） */
+function dueFor(set, r, k, first, start, floor) {
+  const stag = r.idx * set.intervalMin * MIN;
+  let t = k === 0 ? start + stag : first + set.steps[k].offsetDays * DAY;
+  if (floor && t < floor) t = floor + stag;
+  return fitWindow(t, set.window, stag);
+}
+function nextDue(set, r) {
+  if (set.status !== "running" || r.state !== "active") return null;
+  const k = r.sent.length;
+  if (k >= set.steps.length) return null;
+  return dueFor(set, r, k, r.firstSentAt, set.startedAt, set.resumedAt);
+}
+/* 段ごとの予定（送信済み / 予定 / 送らない）。下書きは「今開始した場合」 */
+function plan(set, r) {
+  const out = [];
+  const start = set.startedAt ?? S.clock;
+  const floor = set.status === "paused" ? S.clock : set.resumedAt;
+  let first = r.firstSentAt;
+  const live = r.state === "active" || r.state === "pending";
+  set.steps.forEach((st, k) => {
+    const s = r.sent.find((x) => x.step === k);
+    if (s) { out.push({ k, kind: "sent", at: s.at }); return; }
+    if (live) {
+      const t = dueFor(set, r, k, first, start, floor);
+      if (k === 0) first = t;
+      out.push({ k, kind: "plan", at: t });
+    } else out.push({ k, kind: "cancel", at: null });
+  });
+  return out;
+}
+function stopReason(r) {
+  return { replied: "返信があったため送りません", optout: "配信停止の希望があったため送りません", bounced: "不達のため送りません", stopped: "手動で停止したため送りません", completed: "" }[r.state] || "";
+}
+function advanceTo(to, silent) {
+  const sum = { sent: 0, replied: 0, bounced: 0, changed: new Set() };
+  for (let guard = 0; guard < 50000; guard++) {
+    let best = null;
+    for (const set of S.sets) {
+      if (set.status === "draft") continue;
+      for (const r of set.recipients) {
+        const due = nextDue(set, r);
+        if (due != null && due <= to && (!best || due < best.t)) best = { t: due, set, r, type: "send" };
+        if (r.pending && r.pending.at <= to && (!best || r.pending.at < best.t)) best = { t: r.pending.at, set, r, type: "react" };
+      }
+    }
+    if (!best) break;
+    const { set, r, t } = best;
+    sum.changed.add(r.id);
+    if (best.type === "send") {
+      const k = r.sent.length;
+      r.sent.push({ step: k, at: t, subject: subst(set.steps[k].subject, r, set, false), body: subst(set.steps[k].body, r, set, false) });
+      if (k === 0) r.firstSentAt = t;
+      sum.sent++;
+      const f = r.fate || {};
+      if (k === 0 && f.bounce) r.pending = { type: "bounced", at: t + 4 * MIN, step: k };
+      else if (f.replyStep === k) r.pending = { type: "replied", at: t + f.delayH * HOUR, step: k, kind: f.kind };
+      if (k === set.steps.length - 1 && !r.pending) r.state = "completed";
+    } else {
+      const p = r.pending; r.pending = null;
+      if (p.type === "bounced") { r.state = "bounced"; r.events.push({ type: "bounced", at: t, step: p.step }); sum.bounced++; }
+      else { r.state = p.kind === "optout" ? "optout" : "replied"; r.events.push({ type: "replied", at: t, step: p.step, kind: p.kind, text: REPLY_TEXT[p.kind] }); sum.replied++; }
+    }
+  }
+  S.clock = Math.max(S.clock, to);
+  for (const set of S.sets) {
+    if (set.status === "running" && set.recipients.every((r) => r.state !== "active" && !r.pending)) { set.status = "done"; set.doneAt = S.clock; }
+  }
+  if (!silent) save();
+  return sum;
+}
+function nextEventTime() {
+  let best = null;
+  for (const set of S.sets) {
+    if (set.status === "draft") continue;
+    for (const r of set.recipients) {
+      const d = nextDue(set, r);
+      if (d != null && d > S.clock && (best == null || d < best)) best = d;
+    }
+  }
+  return best;
+}
+
+/* ---------- derived stats ---------- */
+function setStats(set) {
+  let mails = 0, contacted = 0, replied = 0, bounced = 0, scheduled = 0, next = null, optout = 0;
+  for (const r of set.recipients) {
+    mails += r.sent.length;
+    if (r.sent.length) contacted++;
+    if (r.state === "replied") replied++;
+    if (r.state === "optout") optout++;
+    if (r.state === "bounced") bounced++;
+    const d = nextDue(set, r);
+    if (d != null) { scheduled += set.steps.length - r.sent.length; if (next == null || d < next) next = d; }
+  }
+  const delivered = contacted - bounced;
+  return { total: set.recipients.length, mails, contacted, replied, optout, bounced, scheduled, next, delivered, replyRate: pct(replied + optout, delivered) };
+}
+function allStats() {
+  let mails = 0, delivered = 0, reacted = 0, bounced = 0, contacted = 0, today = 0, todayDone = 0;
+  const t0 = dayStart(S.clock), t1 = t0 + DAY;
+  for (const set of S.sets) {
+    const s = setStats(set);
+    mails += s.mails; delivered += s.delivered; reacted += s.replied + s.optout; bounced += s.bounced; contacted += s.contacted;
+    if (set.status === "running") for (const r of set.recipients) for (const p of plan(set, r)) {
+      if (p.at != null && p.at >= t0 && p.at < t1) { if (p.kind === "plan") today++; }
+    }
+    for (const r of set.recipients) for (const x of r.sent) if (x.at >= t0 && x.at < t1) todayDone++;
+  }
+  return { mails, delivered, reacted, bounced, contacted, today, todayDone, replyRate: pct(reacted, delivered), bounceRate: pct(bounced, contacted) };
+}
+const member = (id) => S.members.find((m) => m.id === id);
+const findSet = (id) => S.sets.find((s) => s.id === id);
+
+/* ---------- merge fields ---------- */
+function varValues(r, set) {
+  const m = member(set.senderId) || {};
+  const name = (r.name || "").trim();
+  return { 会社名: r.company, 氏名: name || "ご担当者", 姓: name ? name.split(/\s+/)[0] : "ご担当者", 部署: r.dept, 役職: r.title, 担当者名: m.name || "", 署名: m.sig || "" };
+}
+function subst(text, r, set, html) {
+  const v = varValues(r, set);
+  const parts = String(text).split(/(\{[^{}]+\})/);
+  return parts.map((p) => {
+    const m = p.match(/^\{([^{}]+)\}$/);
+    if (!m || !(m[1] in v)) return html ? esc(p) : p;
+    const val = v[m[1]];
+    if (!html) return val;
+    return val ? `<mark class="v" title="{${esc(m[1])}}">${esc(val)}</mark>` : `<mark class="v empty" title="{${esc(m[1])}} が空です">（${esc(m[1])}なし）</mark>`;
+  }).join("");
+}
+function emptyVarCount(set, k) {
+  const st = set.steps[k]; if (!st) return [];
+  const used = [...new Set((st.subject + st.body).match(/\{([^{}]+)\}/g) || [])].map((x) => x.slice(1, -1)).filter((x) => VARS.includes(x));
+  const res = [];
+  for (const name of used) {
+    const n = set.recipients.filter((r) => !varValues(r, set)[name]).length;
+    if (n) res.push([name, n]);
+  }
+  return res;
+}
+
+/* ---------- persistence ---------- */
+let S;
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* 保存できない環境ではメモリだけで動かす */ } }
+function load() {
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const d = JSON.parse(raw); if (d && d.v === 1 && Array.isArray(d.sets)) { S = d; return; } } } catch (e) { /* ignore */ }
+  seed(); save();
+}
+
+/* ---------- UI state ---------- */
+const ui = { flash: new Set(), rf: { key: "all", q: "" }, activeStep: {}, previewRid: {}, wiz: null, modal: null, prevNow: null, stepErr: null };
+
+/* ---------- router ---------- */
+function route() { return location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent); }
+function go(path) { if (location.hash === "#" + path) render(); else location.hash = path; }
+window.addEventListener("hashchange", () => { ui.modal = null; render(); });
+
+/* ---------- render ---------- */
+function render() {
+  const r = route();
+  let page, crumbs, nav;
+  if (r[0] === "lists" && r[1] === "new") { nav = "lists"; crumbs = [["送信リスト", "/lists"], ["新しい送信リスト"]]; page = viewWizard(); }
+  else if (r[0] === "lists" && r[1]) {
+    const set = findSet(r[1]);
+    if (!set) { go("/lists"); return; }
+    nav = "lists"; crumbs = [["送信リスト", "/lists"], [set.name]]; page = viewSet(set, r[2], r[3]);
+  }
+  else if (r[0] === "lists") { nav = "lists"; crumbs = [["送信リスト"]]; page = viewLists(); }
+  else if (r[0] === "recipients") { nav = "recipients"; crumbs = [["宛先"]]; page = viewAllRecipients(r[1], r[2]); }
+  else if (r[0] === "templates") { nav = "templates"; crumbs = [["テンプレート"]]; page = viewTemplates(); }
+  else if (r[0] === "members") { nav = "members"; crumbs = [["メンバー"]]; page = viewMembers(); }
+  else { nav = "dash"; crumbs = [["ダッシュボード"]]; page = viewDash(); }
+
+  const counts = { lists: S.sets.length, recipients: S.sets.reduce((a, s) => a + s.recipients.length, 0) };
+  const me = member("u1");
+  document.getElementById("app").innerHTML = `
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M4 12h16"/><path d="M4 17h7"/></svg></span><b>Followline</b></div>
+      <div class="org">サンプル商事株式会社 営業部</div>
+      <nav class="nav" aria-label="メインメニュー">
+        ${navItem("/", "dash", "ダッシュボード", nav === "dash")}
+        ${navItem("/lists", "send", "送信リスト", nav === "lists", counts.lists)}
+        ${navItem("/recipients", "at", "宛先", nav === "recipients", counts.recipients)}
+        ${navItem("/templates", "file", "テンプレート", nav === "templates", S.templates.length)}
+        ${navItem("/members", "users", "メンバー", nav === "members", S.members.filter((m) => m.active).length)}
+      </nav>
+      <div class="side-foot"><span class="avatar">${esc(me.name.slice(0, 1))}</span><div><div>${esc(me.name)}</div><div class="sub">${esc(me.role)}</div></div></div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs">${crumbs.map((c, i) => i < crumbs.length - 1 ? `<a href="#${c[1]}">${esc(c[0])}</a>${ic("right")}` : `<span class="cur">${esc(c[0])}</span>`).join("")}</div>
+        <div class="democlock" role="group" aria-label="デモ用の時刻操作">
+          <span class="lbl">デモ時刻</span><span class="when num">${fFull(S.clock)}</span>
+          <span class="lbl">時間を進める</span>
+          <button data-action="adv" data-ms="${HOUR}">1時間</button>
+          <button data-action="adv" data-ms="${DAY}">1日</button>
+          <button data-action="adv" data-ms="${7 * DAY}">7日</button>
+          <button data-action="adv-next" title="次の送信予定の時刻まで進めます">次の送信まで</button>
+          <button class="ico" data-action="reset-ask" title="デモの状態を最初に戻す" aria-label="デモの状態を最初に戻す">${ic("reset")}</button>
+        </div>
+      </header>
+      <main class="page">${page}</main>
+    </div>
+  </div>`;
+  renderOverlay();
+  afterRender();
+}
+function navItem(href, icon, label, active, count) {
+  return `<a href="#${href}" ${active ? 'aria-current="page"' : ""}>${ic(icon)}${esc(label)}${count != null ? `<span class="count num">${count}</span>` : ""}</a>`;
+}
+function afterRender() {
+  // 「現在」線を前の位置から新しい位置へ動かす（時間を進めた操作への応答）
+  const line = document.querySelector(".tl-now");
+  if (line) {
+    const target = line.dataset.x;
+    if (ui.prevNow != null && ui.prevNow !== target) {
+      line.style.transition = "none"; line.style.left = ui.prevNow + "px";
+      void line.offsetWidth; line.style.transition = ""; line.style.left = target + "px";
+    }
+    ui.prevNow = target;
+    const wrap = document.querySelector(".tl-wrap");
+    if (wrap && !wrap.dataset.scrolled) { wrap.scrollLeft = Math.max(0, Number(target) - wrap.clientWidth * 0.55); wrap.dataset.scrolled = "1"; }
+  } else ui.prevNow = null;
+  if (ui.flash.size) setTimeout(() => ui.flash.clear(), 2600);
+}
+
+/* ---------- dashboard ---------- */
+function viewDash() {
+  const a = allStats();
+  const running = S.sets.filter((s) => s.status === "running").length;
+  // 次の送信予定
+  const upcoming = [];
+  for (const set of S.sets) if (set.status === "running") for (const r of set.recipients) { const d = nextDue(set, r); if (d != null) upcoming.push({ d, set, r, k: r.sent.length }); }
+  upcoming.sort((x, y) => x.d - y.d);
+  const replies = [];
+  for (const set of S.sets) for (const r of set.recipients) for (const e of r.events) if (e.type === "replied") replies.push({ e, set, r });
+  replies.sort((x, y) => y.e.at - x.e.at);
+  return `
+  <div class="ph"><div><h1>ダッシュボード</h1><p>配信中の送信リスト ${running}件。返信があった宛先へのフォローは自動で止まります。</p></div>
+    <div class="acts"><a class="btn primary" href="#/lists/new">${ic("plus")}新しい送信リスト</a></div></div>
+  <div class="stats">
+    <div class="stat"><div class="k">今日の送信予定</div><div class="v num">${a.today}<small>通</small></div><div class="d">今日すでに ${a.todayDone}通 送信</div></div>
+    <div class="stat"><div class="k">送信済み（累計）</div><div class="v num">${a.mails}<small>通</small></div><div class="d">${a.contacted}社に送信</div></div>
+    <div class="stat"><div class="k">返信率</div><div class="v num">${a.replyRate}<small>%</small></div><div class="d">届いた ${a.delivered}件のうち ${a.reacted}件が返信</div></div>
+    <div class="stat"><div class="k">不達率</div><div class="v num">${a.bounceRate}<small>%</small></div><div class="d">${a.bounced}件。不達の宛先には以降送りません</div></div>
+  </div>
+  <div class="grid2" style="margin-bottom:20px">
+    <section class="panel"><div class="panel-h"><h2>日別の送信数</h2><div class="legend"><span><i style="background:var(--accent)"></i>送信済み</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-mid)"></i>送信予定</span></div></div>
+      <div class="panel-b">${dailyChart()}</div></section>
+    <section class="panel"><div class="panel-h"><h2>次の送信予定</h2><span class="sub">${upcoming.length}通</span></div>
+      <div class="ilist">${upcoming.slice(0, 6).map((u) => `<a href="#/lists/${u.set.id}/recipients/${u.r.id}"><div class="when num">${fDT(u.d)}</div><div class="what"><b>${esc(u.r.company)}　${esc(u.r.name)}</b><span>${esc(u.set.name)}・${stepName(u.k)}</span></div></a>`).join("") || `<div class="empty">予定されている送信はありません</div>`}</div></section>
+  </div>
+  <div class="grid2">
+    <section class="panel"><div class="panel-h"><h2>送信リストごとの状況</h2><a class="btn sm ghost" href="#/lists">すべて見る</a></div>${setsTable(S.sets.filter((s) => s.status !== "draft"), true)}</section>
+    <section class="panel"><div class="panel-h"><h2>返信があった宛先</h2><span class="sub">新しい順</span></div>
+      <div class="ilist">${replies.slice(0, 6).map((x) => `<a href="#/lists/${x.set.id}/recipients/${x.r.id}"><div class="when num">${fDT(x.e.at)}</div><div class="what"><b>${esc(x.r.company)}　${esc(x.r.name)}</b><span>${esc(x.e.text)}</span></div>${badge(x.e.kind === "optout" ? ["配信停止希望", "b-warn"] : [KIND[x.e.kind], "b-ok"])}</a>`).join("") || `<div class="empty">まだ返信はありません</div>`}</div></section>
+  </div>`;
+}
+function dailyChart() {
+  const t0 = dayStart(S.clock) - 9 * DAY, days = 24;
+  const cols = Array.from({ length: days }, (_, i) => ({ t: t0 + i * DAY, done: 0, plan: 0 }));
+  const idx = (t) => Math.floor((t - t0) / DAY);
+  for (const set of S.sets) for (const r of set.recipients) {
+    for (const x of r.sent) { const i = idx(x.at); if (i >= 0 && i < days) cols[i].done++; }
+    if (set.status === "running") for (const p of plan(set, r)) if (p.kind === "plan") { const i = idx(p.at); if (i >= 0 && i < days) cols[i].plan++; }
+  }
+  const max = Math.max(4, ...cols.map((c) => c.done + c.plan));
+  const ti = idx(S.clock);
+  return `<div class="chart">${cols.map((c, i) => {
+    const tip = `${fD(c.t)}\n送信済み ${c.done}通${c.plan ? `\n送信予定 ${c.plan}通` : ""}`;
+    return `<div class="col" data-tip="${esc(tip)}">${c.plan ? `<div class="bar fut" style="height:${(c.plan / max) * 100}%;${c.done ? "border-radius:4px 4px 0 0;margin-bottom:2px" : ""}"></div>` : ""}${c.done ? `<div class="bar" style="height:${(c.done / max) * 100}%;${c.plan ? "border-radius:0" : ""}"></div>` : ""}</div>`;
+  }).join("")}</div>
+  <div class="chart-x">${cols.map((c, i) => `<span class="${i === ti ? "today" : ""}">${i === ti ? "今日" : (new Date(c.t).getDate() === 1 || i % 3 === 0 ? `${new Date(c.t).getMonth() + 1}/${new Date(c.t).getDate()}` : "")}</span>`).join("")}</div>`;
+}
+
+/* ---------- sets list ---------- */
+function viewLists() {
+  return `
+  <div class="ph"><div><h1>送信リスト</h1><p>宛先のまとまりごとに、送る内容とフォローの日程を設定します。</p></div>
+    <div class="acts"><a class="btn primary" href="#/lists/new">${ic("plus")}新しい送信リスト</a></div></div>
+  <section class="panel"><div class="panel-h"><div class="legend"><span><i style="background:var(--accent)"></i>送信済み</span><span><i style="background:var(--ok)"></i>返信あり</span><span><i style="background:var(--bad)"></i>不達</span><span><i style="background:#e2e5ea"></i>これから送る・未開始</span></div></div>
+  ${setsTable(S.sets, false)}</section>`;
+}
+function setsTable(sets, compact) {
+  if (!sets.length) return `<div class="empty">送信リストはまだありません。<br><a class="btn sm" style="margin-top:10px" href="#/lists/new">CSVから作成する</a></div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>送信リスト</th><th>状態</th><th class="r">宛先</th><th>進み具合</th><th class="r">返信率</th><th>次の送信</th>${compact ? "" : "<th>送信者</th><th>作成日</th>"}</tr></thead><tbody>
+  ${sets.map((s) => {
+    const st = setStats(s), m = member(s.senderId);
+    const n = st.total || 1;
+    const sentOnly = st.contacted - st.replied - st.optout - st.bounced;
+    const seg = [["s", sentOnly], ["o", st.replied + st.optout], ["x", st.bounced], ["q", st.total - st.contacted]].filter((x) => x[1] > 0);
+    const tip = `送信済み ${st.contacted}社（${st.mails}通）\n返信あり ${st.replied + st.optout}件\n不達 ${st.bounced}件\n未送信 ${st.total - st.contacted}件`;
+    return `<tr class="click" data-href="/lists/${s.id}"><td style="min-width:180px"><a class="strong" href="#/lists/${s.id}">${esc(s.name)}</a></td><td>${badge(SET_STATUS[s.status])}</td><td class="r num">${st.total}</td>
+      <td><div class="pbar" ${compact ? 'style="width:110px;min-width:90px"' : ""} data-tip="${esc(tip)}">${seg.map((x) => `<span class="${x[0]}" style="flex:${x[1] / n}"></span>`).join("")}</div></td>
+      <td class="r num">${s.status === "draft" ? '<span class="muted">—</span>' : st.replyRate + "%"}</td>
+      <td class="nowrap num">${st.next ? `${fDT(st.next)} <span class="muted">${rel(st.next)}</span>` : `<span class="muted">${s.status === "draft" ? "開始前" : s.status === "paused" ? "停止中" : "なし"}</span>`}</td>
+      ${compact ? "" : `<td class="nowrap">${esc(m ? m.name : "—")}</td><td class="nowrap muted num">${fD(s.createdAt)}</td>`}</tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+
+/* ---------- set detail ---------- */
+function viewSet(set, tab, rid) {
+  if (!["timeline", "recipients", "settings"].includes(tab)) tab = set.status === "draft" ? "settings" : "timeline";
+  const st = setStats(set), m = member(set.senderId);
+  const valid = set.recipients.length;
+  const acts = set.status === "draft"
+    ? `<button class="btn danger ghost" data-action="del-ask" data-id="${set.id}">${ic("trash")}削除</button><button class="btn go" data-action="start-ask" data-id="${set.id}" ${valid ? "" : "disabled"}>${ic("play")}配信を開始</button>`
+    : set.status === "running" ? `<button class="btn" data-action="pause" data-id="${set.id}">${ic("pause")}一時停止</button>`
+    : set.status === "paused" ? `<button class="btn go" data-action="resume" data-id="${set.id}">${ic("play")}再開</button>` : "";
+  const sub = set.status === "draft"
+    ? `宛先 ${st.total}件を取り込み済み。配信設定を確認して開始してください。`
+    : set.status === "done" ? `${fD(set.startedAt)}に開始し、${fD(set.doneAt)}にすべての送信を終えました。`
+    : set.status === "paused" ? "一時停止中です。再開するまで送信しません。返信・不達は引き続き記録します。"
+    : `${fDT(set.startedAt)}に開始。${m ? esc(m.name) : ""}の名前で送信しています。`;
+  return `
+  <div class="ph"><div><div class="row" style="margin-bottom:4px"><h1 style="margin:0">${esc(set.name)}</h1>${badge(SET_STATUS[set.status])}</div><p>${sub}</p></div><div class="acts">${acts}</div></div>
+  ${set.status === "draft" ? "" : `<div class="stats">
+    <div class="stat"><div class="k">送信済み</div><div class="v num">${st.mails}<small>通</small></div><div class="d">${st.contacted} / ${st.total}社に初回送信</div></div>
+    <div class="stat"><div class="k">返信</div><div class="v num">${st.replied + st.optout}<small>件</small></div><div class="d">返信率 ${st.replyRate}%${st.optout ? `（うち停止希望 ${st.optout}）` : ""}</div></div>
+    <div class="stat"><div class="k">不達</div><div class="v num">${st.bounced}<small>件</small></div><div class="d">以降のフォローは送りません</div></div>
+    <div class="stat"><div class="k">次の送信</div><div class="v num" style="font-size:20px;line-height:1.6">${st.next ? fDT(st.next) : "—"}</div><div class="d">${st.next ? `${rel(st.next)}・残り ${st.scheduled}通` : set.status === "paused" ? "再開すると送信します" : "予定はありません"}</div></div>
+  </div>`}
+  <nav class="tabs">
+    <a href="#/lists/${set.id}/timeline" ${tab === "timeline" ? 'aria-current="page"' : ""}>送信予定と履歴</a>
+    <a href="#/lists/${set.id}/recipients" ${tab === "recipients" ? 'aria-current="page"' : ""}>宛先 <span class="n num">${st.total}</span></a>
+    <a href="#/lists/${set.id}/settings" ${tab === "settings" ? 'aria-current="page"' : ""}>配信設定</a>
+  </nav>
+  ${tab === "timeline" ? viewTimeline(set) : tab === "recipients" ? recipientsBlock(set.recipients.map((r) => ({ set, r })), `/lists/${set.id}/recipients`, false, rid) : viewSettings(set)}
+  ${rid ? drawer(set, set.recipients.find((x) => x.id === rid), `/lists/${set.id}/recipients`) : ""}`;
+}
+
+/* ---------- timeline (the centerpiece) ---------- */
+function viewTimeline(set) {
+  const COL = 36;
+  const rows = set.recipients.map((r) => ({ r, p: plan(set, r) }));
+  const start = dayStart(set.startedAt ?? S.clock) - DAY;
+  let end = S.clock;
+  for (const { r, p } of rows) { for (const x of p) if (x.at) end = Math.max(end, x.at); for (const e of r.events) end = Math.max(end, e.at); }
+  const days = Math.min(60, Math.ceil((dayStart(end) - start) / DAY) + 3);
+  const W = days * COL;
+  const X = (t) => ((t - start) / DAY) * COL;
+  const nowX = Math.round(X(S.clock));
+  const counts = Array(days).fill(0);
+  for (const { p } of rows) for (const x of p) if (x.at) { const i = Math.floor((x.at - start) / DAY); if (i >= 0 && i < days) counts[i]++; }
+  const todayI = Math.floor((S.clock - start) / DAY);
+  let bg = "";
+  for (let i = 0; i < days; i++) { const d = new Date(start + i * DAY); if (!set.window.days.includes(d.getDay())) bg += `<div class="tl-bg off" style="left:${i * COL}px;width:${COL}px"></div>`; }
+  const head = Array.from({ length: days }, (_, i) => {
+    const d = new Date(start + i * DAY);
+    const mo = i === 0 || d.getDate() === 1 ? `<span class="mo">${d.getMonth() + 1}月</span>` : "";
+    return `<div class="tl-day ${i === todayI ? "today" : ""}" style="left:${i * COL}px;width:${COL}px">${mo}<b class="num">${d.getDate()}</b>${WD[d.getDay()]}</div>`;
+  }).join("");
+  const countRow = counts.map((c, i) => `<div class="tl-day ${c ? (i <= todayI ? "past" : "") : "zero"} num" style="left:${i * COL}px;width:${COL}px" data-tip="${esc(fD(start + i * DAY) + "\n送信 " + c + "通")}">${c || "·"}</div>`).join("");
+  const draftNote = set.status === "draft" ? `<div class="note" style="margin-bottom:12px">${ic("clock")}<div>まだ開始していません。いま開始した場合の送信予定を表示しています。送信時間帯の外になる送信は、次の送信可能な時刻に回ります。</div></div>` : "";
+  const body = rows.map(({ r, p }) => {
+    const marks = [];
+    const pts = p.filter((x) => x.at);
+    const lastSent = [...pts].reverse().find((x) => x.kind === "sent");
+    let line = "";
+    if (pts.length > 1) {
+      const x0 = X(pts[0].at), x1 = X(pts[pts.length - 1].at), xs = lastSent ? X(lastSent.at) : x0;
+      if (xs > x0) line += `<div class="tl-line" style="left:${x0}px;width:${xs - x0}px"></div>`;
+      if (x1 > xs) line += `<div class="tl-line future" style="left:${xs}px;width:${x1 - xs}px"></div>`;
+    }
+    let lastX = -99;
+    for (const x of p) {
+      if (x.kind === "cancel") {
+        // 送らない段は、最後の送信の少し右に薄く置く
+        const base = r.events.length ? X(r.events[r.events.length - 1].at) : lastX;
+        const cx = Math.max(base, lastX) + 26;
+        marks.push(`<div class="mk cancel" style="left:${cx}px" data-tip="${esc(stepName(x.k) + "\n" + stopReason(r))}">${x.k + 1}</div>`);
+        lastX = cx; continue;
+      }
+      const cx = X(x.at);
+      const tip = `${stepName(x.k)}（${x.kind === "sent" ? "送信済み" : "送信予定"}）\n${fDT(x.at)}`;
+      marks.push(`<div class="mk ${x.kind === "sent" ? "sent" : "plan"}" style="left:${cx}px" data-tip="${esc(tip)}">${x.k + 1}</div>`);
+      lastX = cx;
+      for (const e of r.events.filter((e) => e.step === x.k)) {
+        const ex = Math.max(X(e.at), cx + 22);
+        const cls = e.type === "bounced" ? "bounce" : e.kind === "optout" ? "optout" : "reply";
+        const t = e.type === "bounced" ? `不達\n${fDT(e.at)}\n以降のフォローは送りません` : `${e.kind === "optout" ? "配信停止の希望" : "返信あり（" + KIND[e.kind] + "）"}\n${fDT(e.at)}\n以降のフォローは送りません`;
+        marks.push(`<div class="mk ${cls}" style="left:${ex}px" data-tip="${esc(t)}">${ic(e.type === "bounced" ? "x" : e.kind === "optout" ? "ban" : "reply", "i")}</div>`);
+        lastX = ex;
+      }
+    }
+    return `<div class="tl-row click ${ui.flash.has(r.id) ? "flash" : ""}" data-href="/lists/${set.id}/recipients/${r.id}">
+      <div class="tl-who"><b>${esc(r.company)}</b><span>${esc(r.name || "（氏名なし）")} ${badge(R_STATE[r.state])}</span></div>
+      <div class="tl-track" style="width:${W}px">${line}${marks.join("")}</div></div>`;
+  }).join("");
+  return `${draftNote}
+  <div class="tl-legend">
+    <span><span class="mk sent">1</span>送信済み</span><span><span class="mk plan">2</span>送信予定</span>
+    <span><span class="mk reply">${ic("reply")}</span>返信あり</span><span><span class="mk bounce">${ic("x")}</span>不達</span>
+    <span><span class="mk cancel">3</span>送らない（返信・不達のため）</span>
+    <span><i style="display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;background:repeating-linear-gradient(135deg,#e9ebef 0 3px,#fbfbfc 3px 6px)"></i>送信しない曜日</span>
+    <span class="spacer"></span><span>番号は段（${set.steps.map((st, i) => `${i + 1}＝${i === 0 ? "初回" : st.offsetDays + "日後"}`).join("、")}）</span>
+  </div>
+  <div class="tl-wrap"><div class="tl" style="width:${250 + W}px">
+    <div style="position:absolute;left:250px;top:0;bottom:0;width:${W}px;pointer-events:none">${bg}<div class="tl-now" data-x="${nowX}" style="left:${nowX}px"></div></div>
+    <div class="tl-row tl-head" style="height:52px"><div class="tl-who">宛先 ${rows.length}件</div><div class="tl-track" style="width:${W}px">${head}</div></div>
+    <div class="tl-row tl-count" style="height:30px;background:#fcfcfd"><div class="tl-who" style="font-size:11px;color:var(--muted);height:30px;background:#fcfcfd">1日の送信数</div><div class="tl-track" style="width:${W}px">${countRow}</div></div>
+    ${body}
+  </div></div>`;
+}
+
+/* ---------- recipients ---------- */
+const RFILTERS = [["all", "すべて"], ["active", "フォロー中"], ["reacted", "返信あり"], ["bounced", "不達"], ["done", "全段送信済み"], ["pending", "未開始"], ["stopped", "停止"]];
+function rMatch(r, key) {
+  return key === "all" || (key === "reacted" ? ["replied", "optout"].includes(r.state) : key === "done" ? r.state === "completed" : key === "stopped" ? r.state === "stopped" : r.state === key);
+}
+function recipientsBlock(items, base, showSet, selected) {
+  const f = ui.rf;
+  const chips = RFILTERS.map(([k, l]) => { const n = items.filter((x) => rMatch(x.r, k)).length; return (n || k === "all" || k === f.key) ? `<button class="chip" data-action="rfilter" data-k="${k}" aria-pressed="${f.key === k}">${l}<span class="n num">${n}</span></button>` : ""; }).join("");
+  return `<section class="panel"><div class="panel-h" style="flex-wrap:wrap"><div class="chips">${chips}</div>
+    <label class="search">${ic("search")}<input class="input" data-input="rsearch" placeholder="会社名・氏名・メールで絞り込む" value="${esc(f.q)}" aria-label="宛先を検索"></label></div>
+    <div id="rtable" data-base="${esc(base)}" data-showset="${showSet ? 1 : 0}">${recipientsTable(items, base, showSet, selected)}</div></section>`;
+}
+function recipientsTable(items, base, showSet, selected) {
+  const f = ui.rf, q = f.q.trim().toLowerCase();
+  const rows = items.filter((x) => rMatch(x.r, f.key) && (!q || (x.r.company + x.r.name + x.r.email).toLowerCase().includes(q)));
+  if (!rows.length) return `<div class="empty">条件に合う宛先はありません</div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>会社名</th><th>氏名</th><th class="hide-sm">メールアドレス</th>${showSet ? "<th>送信リスト</th>" : ""}<th>状態</th><th>段</th><th>最後の送信</th><th>次の予定</th></tr></thead><tbody>
+  ${rows.map(({ set, r }) => {
+    const p = plan(set, r);
+    const last = r.sent[r.sent.length - 1];
+    const nx = p.find((x) => x.kind === "plan");
+    const href = showSet ? `/recipients/${set.id}/${r.id}` : `${base}/${r.id}`;
+    return `<tr class="click ${ui.flash.has(r.id) ? "flash" : ""} ${selected === r.id ? "sel" : ""}" data-href="${href}">
+      <td class="strong nowrap">${esc(r.company)}</td><td class="nowrap">${esc(r.name || "—")}</td><td class="muted hide-sm nowrap">${esc(r.email)}</td>
+      ${showSet ? `<td class="nowrap">${esc(set.name)}</td>` : ""}
+      <td>${badge(R_STATE[r.state])}</td>
+      <td><div class="dots">${p.map((x) => `<span class="dot ${x.kind === "sent" ? "sent" : x.kind === "cancel" ? "cancel" : ""}" title="${esc(stepName(x.k))}">${x.k + 1}</span>`).join("")}</div></td>
+      <td class="nowrap num">${last ? `${fDT(last.at)} <span class="muted">${stepName(last.step)}</span>` : '<span class="muted">—</span>'}</td>
+      <td class="nowrap num">${nx && set.status !== "draft" ? `${fDT(nx.at)} <span class="muted">${stepName(nx.k)}</span>` : `<span class="muted">${set.status === "draft" ? "開始前" : r.state === "active" && set.status === "paused" ? "停止中" : "なし"}</span>`}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+function viewAllRecipients(setId, rid) {
+  const items = [];
+  for (const set of S.sets) for (const r of set.recipients) items.push({ set, r });
+  const set = setId && findSet(setId);
+  return `<div class="ph"><div><h1>宛先</h1><p>すべての送信リストの宛先です。行を選ぶと送信履歴と次の予定を確認できます。</p></div></div>
+  ${recipientsBlock(items, "/recipients", true, rid)}
+  ${set && rid ? drawer(set, set.recipients.find((x) => x.id === rid), "/recipients") : ""}`;
+}
+function drawer(set, r, back) {
+  if (!r) return "";
+  const p = plan(set, r);
+  const nx = p.find((x) => x.kind === "plan");
+  let nextBox;
+  if (set.status === "draft") nextBox = `<div class="next"><span class="ic" style="background:var(--sunken)">${ic("clock")}</span><div><b>開始前</b><div class="sub">送信リストを開始すると、初回メールから順に送ります。</div></div></div>`;
+  else if (nx && r.state === "active") nextBox = `<div class="next"><span class="ic" style="background:var(--accent-soft);color:var(--accent-ink)">${ic("send")}</span><div><b class="num">${fDT(nx.at)}　${stepName(nx.k)}</b><div class="sub">${set.status === "paused" ? "一時停止中のため、再開後に送ります" : rel(nx.at) + "に送信予定。返信があれば送りません"}</div></div></div>`;
+  else if (["replied", "optout"].includes(r.state)) nextBox = `<div class="next" style="border-color:#bfe0cf;background:var(--ok-soft)"><span class="ic" style="background:#fff;color:var(--ok)">${ic("reply")}</span><div><b>返信があったため、フォローを止めました</b><div class="sub">${r.state === "optout" ? "配信停止の希望です。今後この宛先には送りません。" : "ここからは担当者が個別に対応します。"}</div></div></div>`;
+  else if (r.state === "bounced") nextBox = `<div class="next" style="border-color:#efc7bd;background:var(--bad-soft)"><span class="ic" style="background:#fff;color:var(--bad)">${ic("x")}</span><div><b>メールが届きませんでした</b><div class="sub">アドレスを確認してください。以降のフォローは送りません。</div></div></div>`;
+  else if (r.state === "stopped") nextBox = `<div class="next"><span class="ic" style="background:var(--sunken)">${ic("pause")}</span><div><b>手動で停止しています</b><div class="sub">再開すると、残りの段を予定どおり送ります。</div></div></div>`;
+  else nextBox = `<div class="next"><span class="ic" style="background:var(--sunken)">${ic("check")}</span><div><b>すべての段を送信しました</b><div class="sub">返信はまだありません。</div></div></div>`;
+
+  const hist = [];
+  for (const x of p) {
+    const s = r.sent.find((y) => y.step === x.k);
+    if (x.kind === "sent") hist.push({ at: x.at, html: `<li><span class="mk sent">${x.k + 1}</span><div class="t num">${fDT(x.at)}</div><div class="h">${stepName(x.k)}を送信</div><div class="x">${esc(s.subject)}</div><details><summary>送った本文を見る</summary><div class="mail" style="margin-top:8px"><div class="mail-body" style="padding-top:12px">${esc(s.body)}</div></div></details></li>` });
+    else if (x.kind === "plan") hist.push({ at: x.at, html: `<li class="fut"><span class="mk plan">${x.k + 1}</span><div class="t num">${fDT(x.at)}${set.status === "draft" ? "（開始した場合）" : ""}</div><div class="h">${stepName(x.k)}　送信予定</div><div class="x">${esc(subst(set.steps[x.k].subject, r, set, false))}</div></li>` });
+    else hist.push({ at: Infinity, html: `<li class="fut"><span class="mk cancel">${x.k + 1}</span><div class="h">${stepName(x.k)}　送りません</div><div class="x">${esc(stopReason(r))}</div></li>` });
+  }
+  for (const e of r.events) {
+    if (e.type === "bounced") hist.push({ at: e.at, html: `<li><span class="mk bounce">${ic("x")}</span><div class="t num">${fDT(e.at)}</div><div class="h">不達</div><div class="x">宛先のメールサーバーから「該当するアドレスがありません」と返されました</div></li>` });
+    else hist.push({ at: e.at, html: `<li><span class="mk ${e.kind === "optout" ? "optout" : "reply"}">${ic(e.kind === "optout" ? "ban" : "reply")}</span><div class="t num">${fDT(e.at)}</div><div class="h">返信あり　${badge(e.kind === "optout" ? ["配信停止希望", "b-warn"] : [KIND[e.kind], "b-ok"])}</div><div class="quote ${e.kind === "optout" ? "w" : ""}">${esc(e.text)}</div></li>` });
+  }
+  hist.sort((a, b) => a.at - b.at);
+  const canStop = r.state === "active" && set.status !== "draft";
+  const m = member(set.senderId);
+  return `<div class="scrim" data-href="${esc(back)}"></div>
+  <aside class="drawer" role="dialog" aria-label="宛先の詳細">
+    <div class="drawer-h"><div class="row"><div style="min-width:0;flex:1"><div class="sub">${esc(set.name)}</div><h2 style="font-size:17px;margin-top:2px">${esc(r.company)}</h2><div style="font-size:13px">${esc(r.name || "（氏名なし）")}${r.title ? `<span class="sub">　${esc(r.title)}</span>` : ""}</div></div>
+      <a class="btn ghost sm" href="#${esc(back)}" aria-label="閉じる">${ic("x")}</a></div>
+      <div class="row" style="margin-top:10px">${badge(R_STATE[r.state])}<span class="spacer"></span>
+        ${canStop ? `<button class="btn sm" data-action="r-stop" data-set="${set.id}" data-r="${r.id}">${ic("pause")}この宛先のフォローを止める</button><button class="btn sm" data-action="r-reply" data-set="${set.id}" data-r="${r.id}">${ic("reply")}返信を記録</button>` : ""}
+        ${r.state === "stopped" ? `<button class="btn sm" data-action="r-resume" data-set="${set.id}" data-r="${r.id}">${ic("play")}フォローを再開</button>` : ""}
+      </div></div>
+    <div class="drawer-b">
+      <section><div class="flabel" style="margin-bottom:8px">次の予定</div>${nextBox}</section>
+      <section><div class="flabel" style="margin-bottom:12px">送信履歴</div><ul class="hist">${hist.map((h) => h.html).join("")}</ul></section>
+      <section><div class="flabel" style="margin-bottom:8px">宛先情報</div><dl class="kv"><dt>メール</dt><dd>${esc(r.email)}</dd><dt>部署</dt><dd>${esc(r.dept || "—")}</dd><dt>役職</dt><dd>${esc(r.title || "—")}</dd><dt>送信者</dt><dd>${esc(m ? m.name : "—")}</dd><dt>取り込み</dt><dd>${esc(set.source)}</dd></dl></section>
+    </div>
+  </aside>`;
+}
+
+/* ---------- settings (sequence editor) ---------- */
+function viewSettings(set) {
+  const locked = set.status === "running";
+  const ended = set.status === "done";
+  const k = Math.min(ui.activeStep[set.id] ?? 0, set.steps.length - 1);
+  const senders = S.members.filter((m) => m.active || m.id === set.senderId);
+  const anySent = (i) => set.recipients.some((r) => r.sent.some((x) => x.step === i));
+  const steps = set.steps.map((st, i) => {
+    const open = i === k;
+    const gap = i === 0 ? "" : `<div class="gap"><div class="wait">初回から<input class="input num" type="number" min="1" max="90" value="${st.offsetDays}" data-change="offset" data-i="${i}" ${locked || ended ? "disabled" : ""} aria-label="${stepName(i)}を初回から何日後に送るか">日後に送る</div>
+      <span class="sub">返信・不達があった宛先には送りません</span>${ui.stepErr && ui.stepErr.i === i ? `<span class="err">${esc(ui.stepErr.msg)}</span>` : ""}</div>`;
+    const first = (st.body.split("\n").find((l) => l.trim() && !/^\{/.test(l.trim())) || "").trim();
+    return `${gap}<div class="step ${open ? "open" : ""}">
+      <div class="step-h" data-action="open-step" data-i="${i}" role="button" tabindex="0" aria-expanded="${open}">
+        <span class="step-no">${i + 1}</span>
+        <div class="step-t"><b>${i === 0 ? "初回メール" : `フォロー${i}`}<span class="sub" style="font-weight:400;margin-left:8px">${i === 0 ? "開始時に送信" : `初回から${st.offsetDays}日後`}</span></b><span>${esc(st.subject)}${open ? "" : "　" + esc(first)}</span></div>
+        ${i > 0 && !locked && !ended && !anySent(i) ? `<button class="btn ghost sm" data-action="del-step" data-i="${i}" aria-label="${stepName(i)}を削除">${ic("trash")}</button>` : ""}
+      </div>
+      ${open ? `<div class="step-b">
+        <div class="field"><label for="subj-${i}">件名</label><input id="subj-${i}" class="input" data-input="subject" data-i="${i}" value="${esc(st.subject)}" ${ended ? "disabled" : ""}></div>
+        <div class="field"><label for="body-${i}">本文</label><textarea id="body-${i}" class="textarea" rows="12" data-input="body" data-i="${i}" ${ended ? "disabled" : ""}>${esc(st.body)}</textarea></div>
+        ${ended ? "" : `<div class="row wrap" style="justify-content:space-between"><div class="vars"><span class="sub">差し込み</span>${VARS.map((v) => `<button class="var" data-action="ins" data-v="${v}" data-i="${i}">{${v}}</button>`).join("")}</div>
+          <select class="select" style="width:auto" data-change="tpl" data-i="${i}" aria-label="テンプレートから読み込む"><option value="">テンプレートから読み込む</option>${S.templates.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div>`}
+      </div>` : ""}
+    </div>`;
+  }).join("");
+  const w = set.window;
+  const hours = Array.from({ length: 25 }, (_, h) => h);
+  return `<div class="grid2">
+    <div class="stack">
+      ${locked ? `<div class="note warn">${ic("lock")}<div>配信中は件名と本文だけ変更できます（まだ送っていない段に反映されます）。日数や段の追加・削除は、一時停止してから変更してください。</div></div>` : ""}
+      ${ended ? `<div class="note">${ic("check")}<div>この送信リストの配信は終了しています。設定は記録として表示しています。</div></div>` : ""}
+      <section><div class="row" style="margin-bottom:12px"><h2>送る内容と日程</h2><span class="spacer"></span><span class="sub" id="saved">変更は自動で保存されます</span></div>
+        <div class="seq">${steps}</div>
+        ${locked || ended || set.steps.length >= 5 ? "" : `<button class="addstep" data-action="add-step">${ic("plus")}フォローを追加（前の段の${set.steps.length > 1 ? set.steps[set.steps.length - 1].offsetDays - (set.steps[set.steps.length - 2]?.offsetDays ?? 0) : 7}日後）</button>`}
+      </section>
+      <section class="panel"><div class="panel-h"><h2>送信の条件</h2></div><div class="panel-b stack">
+        <div class="field"><label for="sender">送信者</label>
+          <select id="sender" class="select" data-change="sender" ${ended ? "disabled" : ""}>${senders.map((m) => `<option value="${m.id}" ${m.id === set.senderId ? "selected" : ""}>${esc(m.name)}（${esc(m.email)}）</option>`).join("")}</select>
+          <span class="help">送信者の名前と署名が {担当者名} {署名} に入ります。送信者は<a href="#/members" style="color:var(--accent-ink)">メンバー</a>から選べます。</span></div>
+        <div class="field"><span class="flabel">送信する曜日と時間帯</span>
+          <div class="row wrap"><div class="daypick">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button data-action="day" data-d="${d}" aria-pressed="${w.days.includes(d)}" ${locked || ended ? "disabled" : ""}>${WD[d]}</button>`).join("")}</div>
+          <select class="select num" style="width:96px" data-change="wstart" ${locked || ended ? "disabled" : ""} aria-label="開始時刻">${hours.slice(0, 24).map((h) => `<option value="${h}" ${h === w.start ? "selected" : ""}>${h}:00</option>`).join("")}</select>
+          <span>から</span>
+          <select class="select num" style="width:96px" data-change="wend" ${locked || ended ? "disabled" : ""} aria-label="終了時刻">${hours.slice(1).map((h) => `<option value="${h}" ${h === w.end ? "selected" : ""}>${h}:00</option>`).join("")}</select><span>まで</span></div>
+          <span class="help">時間帯の外になった送信は、次の送信できる時刻に回します。</span></div>
+        <div class="field"><label for="interval">1通ごとの間隔</label>
+          <select id="interval" class="select" style="width:160px" data-change="interval" ${locked || ended ? "disabled" : ""}>${[1, 2, 5, 10].map((n) => `<option value="${n}" ${n === set.intervalMin ? "selected" : ""}>${n}分</option>`).join("")}</select>
+          <span class="help">一度に大量に送らず、間隔をあけて順に送ります。</span></div>
+        <div class="field"><span class="flabel">フォローを止める条件</span>
+          <label class="switch"><input type="checkbox" checked disabled><span>返信があった宛先には、以降のフォローを送らない</span></label>
+          <label class="switch"><input type="checkbox" checked disabled><span>不達になった宛先には、以降のフォローを送らない</span></label></div>
+      </div></section>
+    </div>
+    <aside><div class="sticky" id="preview">${previewPane(set, k)}</div></aside>
+  </div>`;
+}
+function previewPane(set, k) {
+  const rs = set.recipients;
+  if (!rs.length) return `<section class="panel"><div class="panel-h"><h2>プレビュー</h2></div><div class="empty">宛先がありません</div></section>`;
+  const rid = ui.previewRid[set.id] && rs.find((r) => r.id === ui.previewRid[set.id]) ? ui.previewRid[set.id] : rs[0].id;
+  const r = rs.find((x) => x.id === rid);
+  const st = set.steps[k], m = member(set.senderId);
+  const p = plan(set, r)[k];
+  const empties = emptyVarCount(set, k);
+  return `<section class="panel"><div class="panel-h"><h2>プレビュー</h2><span class="sub">${stepName(k)}</span></div>
+    <div class="panel-b stack" style="gap:12px">
+      <div class="field"><label for="pv-r">宛先を選んで差し込み結果を確認</label>
+        <select id="pv-r" class="select" data-change="pv-r">${rs.slice(0, 200).map((x) => `<option value="${x.id}" ${x.id === rid ? "selected" : ""}>${esc(x.company)}　${esc(x.name)}</option>`).join("")}</select></div>
+      <div class="mail">
+        <dl class="mail-h"><dt>差出人</dt><dd>${esc(m ? `${m.name} <${m.email}>` : "—")}</dd><dt>宛先</dt><dd>${esc(r.email)}</dd><dt>送信</dt><dd class="num">${p && p.at ? `${fDT(p.at)}${p.kind === "sent" ? "（送信済み）" : set.status === "draft" ? "（いま開始した場合）" : "（予定）"}` : "送りません"}</dd></dl>
+        <div class="mail-s">${subst(st.subject, r, set, true)}</div>
+        <div class="mail-body">${subst(st.body, r, set, true)}</div>
+      </div>
+      ${empties.length ? `<div class="note warn">${ic("alert")}<div>${empties.map(([n, c]) => `{${esc(n)}} が空の宛先が ${c}件あります。`).join("<br>")}空の項目は何も入らずに送られます。</div></div>` : `<div class="note">${ic("check")}<div>この段で使っている差し込み項目は、すべての宛先で値が入っています。</div></div>`}
+    </div></section>`;
+}
+
+/* ---------- wizard: CSV import ---------- */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const first = text.split(/\r?\n/)[0] || "";
+  const delim = first.includes("\t") ? "\t" : ",";
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; continue; }
+    if (c === '"') q = true;
+    else if (c === delim) { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += c;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows.map((r) => r.map((x) => x.trim())).filter((r) => r.some((x) => x));
+}
+function guessField(h) {
+  if (/会社|企業|社名|法人/.test(h)) return "company";
+  if (/mail|メール/i.test(h)) return "email";
+  if (/氏名|名前|担当者/.test(h)) return "name";
+  if (/^姓$/.test(h)) return "last";
+  if (/^名$/.test(h)) return "first";
+  if (/部署|部門|所属/.test(h)) return "dept";
+  if (/役職/.test(h)) return "title";
+  return "skip";
+}
+function wizRows(w) {
+  const [, ...data] = w.rows;
+  const seen = new Set();
+  const existing = new Set();
+  return data.map((cells, i) => {
+    const o = { line: i + 2 };
+    w.mapping.forEach((f, ci) => { if (f !== "skip") o[f] = (o[f] ? o[f] + " " : "") + (cells[ci] || ""); });
+    if (!o.name && (o.last || o.first)) o.name = [o.last, o.first].filter(Boolean).join(" ");
+    let ok = true, why = "";
+    const em = (o.email || "").toLowerCase();
+    if (!em) { ok = false; why = "メールアドレスが空です"; }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { ok = false; why = "メールアドレスの形式が正しくありません"; }
+    else if (seen.has(em)) { ok = false; why = `${data.findIndex((c) => w.mapping.some((f, ci) => f === "email" && (c[ci] || "").toLowerCase() === em)) + 2}行目と重複しています`; }
+    else if (!o.company) { ok = false; why = "会社名が空です"; }
+    if (ok) seen.add(em);
+    void existing;
+    return { ...o, email: em, ok, why, warn: ok && !o.name ? "氏名が空です（「ご担当者」と差し込みます）" : "" };
+  });
+}
+function viewWizard() {
+  if (!ui.wiz) ui.wiz = { step: 1, name: `新しい送信リスト ${fD(S.clock)}`, source: "file", text: "", fileName: "", rows: null, mapping: [], err: "" };
+  const w = ui.wiz;
+  const steps = [["宛先を用意", 1], ["列の対応付け", 2], ["確認して取り込む", 3]];
+  const stepper = `<div class="stepper">${steps.map(([l, n]) => `<div class="${w.step === n ? "on" : w.step > n ? "done" : ""}"><i>${w.step > n ? "✓" : n}</i><span>${l}</span></div>`).join("")}</div>`;
+  let body = "";
+  if (w.step === 1) {
+    const parsed = w.rows ? `<div class="note">${ic("check")}<div>${w.fileName ? esc(w.fileName) + " を読み込みました。" : ""}見出し行を除いて <b class="num">${w.rows.length - 1}</b>行あります。</div></div>` : "";
+    body = `<section class="panel"><div class="panel-b stack">
+      <div class="field"><label for="wname">送信リストの名前</label><input id="wname" class="input" style="max-width:420px" data-input="wname" value="${esc(w.name)}"><span class="help">あとから見分けやすい名前にします（例：業種・部署・月）。</span></div>
+      <div class="field"><span class="flabel">宛先の取り込み方法</span>
+        <div class="row wrap"><div class="seg"><button data-action="wsrc" data-v="file" aria-pressed="${w.source === "file"}">${ic("upload")}CSVファイル</button><button data-action="wsrc" data-v="paste" aria-pressed="${w.source === "paste"}">${ic("paste")}貼り付け</button></div>
+        <span class="spacer"></span><button class="btn sm" data-action="wsample">サンプルCSVを使う</button></div></div>
+      ${w.source === "file" ? `<label class="drop" id="drop"><input type="file" accept=".csv,.tsv,.txt,text/csv" data-change="wfile" hidden>${ic("upload")}<b>CSVファイルを選ぶ、またはここにドロップ</b><span class="help">1行目を見出し（会社名・氏名・メールアドレスなど）にしてください。文字コードは UTF-8 です。</span></label>`
+        : `<div class="field"><label for="wtext">表をそのまま貼り付け</label><textarea id="wtext" class="textarea num" rows="10" data-input="wtext" placeholder="会社名,部署,氏名,メールアドレス&#10;株式会社〇〇,営業部,山田 太郎,t.yamada@example.com">${esc(w.text)}</textarea><span class="help">Excel やスプレッドシートからコピーした表（タブ区切り）も、カンマ区切りもそのまま使えます。</span></div>`}
+      ${w.err ? `<div class="err">${esc(w.err)}</div>` : ""}
+      <div id="wparsed">${parsed}</div>
+    </div></section>
+    <div class="wiz-foot"><a class="btn ghost" href="#/lists">キャンセル</a><button class="btn primary" data-action="wnext" ${w.rows && w.rows.length > 1 ? "" : "disabled"} id="wnext1">列の対応付けへ</button></div>`;
+  } else if (w.step === 2) {
+    const head = w.rows[0];
+    const has = (f) => w.mapping.includes(f);
+    const missing = ["company", "email"].filter((f) => !has(f));
+    body = `<section class="panel"><div class="panel-h"><div><h2>列の対応付け</h2><div class="sub">見出しから自動で推定しました。違っていれば選び直してください。</div></div></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>CSVの列</th><th>先頭の値</th><th style="width:240px">取り込み先</th></tr></thead><tbody>
+      ${head.map((h, ci) => `<tr><td class="strong">${esc(h || `（${ci + 1}列目）`)}</td><td class="muted">${w.rows.slice(1, 3).map((r) => esc(r[ci] || "—")).join("<br>")}</td>
+        <td><select class="select" data-change="wmap" data-ci="${ci}" aria-label="${esc(h)}の取り込み先">${Object.entries(FIELDS).map(([k, l]) => `<option value="${k}" ${w.mapping[ci] === k ? "selected" : ""}>${l}</option>`).join("")}</select></td></tr>`).join("")}
+      </tbody></table></div>
+      ${missing.length ? `<div class="panel-b"><div class="note warn">${ic("alert")}<div>${missing.map((f) => FIELDS[f]).join("と")}にあたる列を選んでください。送信に必要です。</div></div></div>` : ""}
+    </section>
+    <div class="wiz-foot"><button class="btn ghost" data-action="wback">${ic("left")}戻る</button><button class="btn primary" data-action="wnext" ${missing.length ? "disabled" : ""}>内容を確認</button></div>`;
+  } else {
+    const rows = wizRows(w);
+    const okN = rows.filter((r) => r.ok).length, ngN = rows.length - okN, warnN = rows.filter((r) => r.warn).length;
+    body = `<section class="panel"><div class="panel-h"><div class="summary-line"><span><b class="num">${okN}</b>件を取り込みます</span>${ngN ? `<span style="color:var(--bad)"><b class="num">${ngN}</b>件は取り込みません</span>` : ""}${warnN ? `<span style="color:var(--warn)"><b class="num">${warnN}</b>件は確認をおすすめします</span>` : ""}</div></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="r">行</th><th>会社名</th><th>氏名</th><th>メールアドレス</th><th>部署・役職</th><th>判定</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td class="r muted num">${r.line}</td><td class="strong">${esc(r.company || "—")}</td><td>${esc(r.name || "—")}</td><td class="${r.ok ? "" : "muted"}">${esc(r.email || "—")}</td><td class="muted">${esc([r.dept, r.title].filter(Boolean).join(" ") || "—")}</td>
+        <td>${r.ok ? (r.warn ? `<span class="badge b-warn">${esc(r.warn)}</span>` : `<span class="badge b-ok">取り込む</span>`) : `<span class="badge b-bad">${esc(r.why)}</span>`}</td></tr>`).join("")}
+      </tbody></table></div></section>
+    <div class="wiz-foot"><button class="btn ghost" data-action="wback">${ic("left")}戻る</button><button class="btn primary" data-action="wcreate" ${okN ? "" : "disabled"}>${okN}件を取り込んで送信リストを作成</button></div>`;
+  }
+  return `<div class="ph"><div><h1>新しい送信リスト</h1><p>営業リストを取り込むと、初回メールと7日後・14日後のフォローを宛先ごとに自動で送れます。</p></div></div>${stepper}${body}`;
+}
+function wizLoadText(text, fileName) {
+  const w = ui.wiz;
+  const rows = parseCSV(text);
+  w.text = text; w.fileName = fileName || ""; w.err = "";
+  if (!rows.length) { w.rows = null; return; }
+  if (rows.length < 2) { w.rows = null; w.err = "見出し行しかありません。2行目以降に宛先を入れてください。"; return; }
+  w.rows = rows; w.mapping = rows[0].map(guessField);
+  // 同じ取り込み先が重複しないよう、2つ目以降は「取り込まない」にする
+  const used = new Set(); w.mapping = w.mapping.map((f) => { if (f === "skip") return f; if (used.has(f)) return "skip"; used.add(f); return f; });
+}
+
+/* ---------- templates ---------- */
+function viewTemplates() {
+  return `<div class="ph"><div><h1>テンプレート</h1><p>よく使う文面を保存しておき、送信リストの各段に読み込めます。</p></div><div class="acts"><button class="btn primary" data-action="tpl-new">${ic("plus")}テンプレートを追加</button></div></div>
+  <section class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>名前</th><th>件名</th><th>本文の書き出し</th><th class="r">使っている段</th><th></th></tr></thead><tbody>
+  ${S.templates.map((t) => {
+    const used = S.sets.reduce((a, s) => a + s.steps.filter((st) => st.subject === t.subject && st.body === t.body).length, 0);
+    const lead = (t.body.split("\n").find((l) => l.trim() && !/^\{|様$/.test(l.trim())) || "").trim();
+    return `<tr class="click" data-action="tpl-edit" data-id="${t.id}"><td class="strong nowrap">${esc(t.name)}</td><td>${esc(t.subject)}</td><td class="muted">${esc(lead)}</td><td class="r num">${used}</td><td class="r"><button class="btn sm" data-action="tpl-edit" data-id="${t.id}">編集</button></td></tr>`;
+  }).join("")}</tbody></table></div></section>`;
+}
+
+/* ---------- members ---------- */
+function viewMembers() {
+  return `<div class="ph"><div><h1>メンバー</h1><p>送信者として選べる人を管理します。送信者の名前と署名がメールに入ります。</p></div><div class="acts"><button class="btn primary" data-action="mem-new">${ic("plus")}メンバーを追加</button></div></div>
+  <section class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>名前</th><th>メールアドレス</th><th>役割</th><th>状態</th><th class="r">送信者になっている送信リスト</th><th></th></tr></thead><tbody>
+  ${S.members.map((m) => {
+    const n = S.sets.filter((s) => s.senderId === m.id).length;
+    return `<tr><td><div class="row"><span class="avatar">${esc(m.name.slice(0, 1))}</span><b>${esc(m.name)}</b></div></td><td class="muted">${esc(m.email)}</td><td>${esc(m.role)}</td>
+      <td>${m.active ? badge(["有効", "b-ok"]) : badge(["無効", "b-mute"])}</td><td class="r num">${n}</td>
+      <td class="r nowrap"><button class="btn sm" data-action="mem-edit" data-id="${m.id}">編集</button></td></tr>`;
+  }).join("")}</tbody></table></div></section>`;
+}
+
+/* ---------- overlay: modals ---------- */
+function renderOverlay() {
+  const el = document.getElementById("overlay");
+  const md = ui.modal;
+  if (!md) { el.innerHTML = ""; return; }
+  let h = "";
+  if (md.type === "start") {
+    const set = findSet(md.id), m = member(set.senderId);
+    const firsts = set.recipients.map((r) => plan(set, r)[0].at);
+    const w = set.window;
+    const dayLabel = w.days.length === 5 && [1, 2, 3, 4, 5].every((d) => w.days.includes(d)) ? "平日" : [1, 2, 3, 4, 5, 6, 0].filter((d) => w.days.includes(d)).map((d) => WD[d]).join("・");
+    h = `<div class="modal-h"><h2>配信を開始しますか</h2></div><div class="modal-b">
+      <ul class="confirm-list">
+        <li><span>宛先</span><b class="num">${set.recipients.length}件</b></li>
+        <li><span>初回メール</span><b class="num">${fDT(Math.min(...firsts))} 〜 ${fDT(Math.max(...firsts))}</b></li>
+        ${set.steps.slice(1).map((st, i) => `<li><span>フォロー${i + 1}</span><b>初回から${st.offsetDays}日後</b></li>`).join("")}
+        <li><span>送信する時間帯</span><b>${dayLabel} ${w.start}:00〜${w.end}:00</b></li>
+        <li><span>送信者</span><b>${esc(m ? m.name : "—")}</b></li>
+      </ul>
+      <div class="note">${ic("reply")}<div>返信があった宛先・不達になった宛先には、以降のフォローを自動で送りません。開始後も一時停止できます。</div></div>
+      <div class="note warn">${ic("alert")}<div>デモのため、実際のメールは送信されません。上部の「時間を進める」で送信の様子を確認できます。</div></div>
+    </div><div class="modal-f"><button class="btn" data-action="modal-close">キャンセル</button><button class="btn go" data-action="start" data-id="${set.id}">${ic("play")}配信を開始</button></div>`;
+  } else if (md.type === "reset") {
+    h = `<div class="modal-h"><h2>デモを最初の状態に戻しますか</h2></div><div class="modal-b"><p style="margin:0;font-size:13px">作成した送信リストや進めた時刻はすべて消え、初期データに戻ります。</p></div>
+      <div class="modal-f"><button class="btn" data-action="modal-close">キャンセル</button><button class="btn primary" data-action="reset">最初に戻す</button></div>`;
+  } else if (md.type === "del") {
+    const set = findSet(md.id);
+    h = `<div class="modal-h"><h2>「${esc(set.name)}」を削除しますか</h2></div><div class="modal-b"><p style="margin:0;font-size:13px">取り込んだ宛先 ${set.recipients.length}件と配信設定も削除されます。</p></div>
+      <div class="modal-f"><button class="btn" data-action="modal-close">キャンセル</button><button class="btn primary" style="background:var(--bad);border-color:var(--bad)" data-action="del" data-id="${set.id}">削除する</button></div>`;
+  } else if (md.type === "tpl") {
+    const t = md.id ? S.templates.find((x) => x.id === md.id) : { name: "", subject: "", body: "" };
+    h = `<div class="modal-h"><h2>${md.id ? "テンプレートを編集" : "テンプレートを追加"}</h2></div><div class="modal-b">
+      <div class="field"><label for="t-name">名前</label><input id="t-name" class="input" value="${esc(t.name)}" placeholder="例：初回のご挨拶"></div>
+      <div class="field"><label for="t-subj">件名</label><input id="t-subj" class="input" value="${esc(t.subject)}"></div>
+      <div class="field"><label for="t-body">本文</label><textarea id="t-body" class="textarea" rows="10">${esc(t.body)}</textarea><span class="help">差し込み：${VARS.map((v) => `{${v}}`).join(" ")}</span></div>
+      <div class="err" id="m-err"></div></div>
+      <div class="modal-f">${md.id ? `<button class="btn ghost danger" data-action="tpl-del" data-id="${md.id}" style="margin-right:auto">削除</button>` : ""}<button class="btn" data-action="modal-close">キャンセル</button><button class="btn primary" data-action="tpl-save">保存</button></div>`;
+  } else if (md.type === "mem") {
+    const m = md.id ? member(md.id) : { name: "", email: "", role: "メンバー", active: true, sig: "" };
+    h = `<div class="modal-h"><h2>${md.id ? "メンバーを編集" : "メンバーを追加"}</h2></div><div class="modal-b">
+      <div class="field"><label for="m-name">名前</label><input id="m-name" class="input" value="${esc(m.name)}" placeholder="例：山本 花子"></div>
+      <div class="field"><label for="m-email">メールアドレス</label><input id="m-email" class="input" value="${esc(m.email)}" placeholder="例：h.yamamoto@sample-shoji.example.com"><span class="help">送信者として選んだとき、このアドレスから送ります。</span></div>
+      <div class="field"><label for="m-role">役割</label><select id="m-role" class="select"><option ${m.role === "管理者" ? "selected" : ""}>管理者</option><option ${m.role === "メンバー" ? "selected" : ""}>メンバー</option></select></div>
+      <div class="field"><label for="m-sig">署名</label><textarea id="m-sig" class="textarea" rows="4" style="min-height:90px">${esc(m.sig)}</textarea><span class="help">{署名} に入ります。</span></div>
+      ${md.id ? `<label class="switch"><input type="checkbox" id="m-active" ${m.active ? "checked" : ""}><span>有効（送信者として選べる）</span></label>` : ""}
+      <div class="err" id="m-err"></div></div>
+      <div class="modal-f"><button class="btn" data-action="modal-close">キャンセル</button><button class="btn primary" data-action="mem-save">保存</button></div>`;
+  }
+  el.innerHTML = `<div class="modal-scrim" data-action="modal-close"></div><div class="modal" role="dialog" aria-modal="true">${h}</div>`;
+  const f = el.querySelector(".modal input, .modal .btn.go, .modal .btn.primary");
+  if (f) f.focus();
+}
+
+/* ---------- toast & tooltip ---------- */
+function toast(html, ms = 3600) {
+  const t = document.createElement("div"); t.className = "toast"; t.innerHTML = html;
+  const box = document.getElementById("toasts");
+  box.appendChild(t);
+  while (box.children.length > 2) box.firstElementChild.remove();
+  setTimeout(() => t.remove(), ms);
+}
+let tipEl = null;
+document.addEventListener("mouseover", (e) => {
+  const el = e.target.closest("[data-tip]");
+  if (!el) { if (tipEl) { tipEl.remove(); tipEl = null; } return; }
+  if (!tipEl) { tipEl = document.createElement("div"); tipEl.className = "tip"; document.body.appendChild(tipEl); }
+  tipEl.textContent = el.dataset.tip;
+  const b = el.getBoundingClientRect();
+  const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  let x = b.left + b.width / 2 - tw / 2, y = b.top - th - 8;
+  if (y < 8) y = b.bottom + 8;
+  x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
+  tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+});
+document.addEventListener("scroll", () => { if (tipEl) { tipEl.remove(); tipEl = null; } }, true);
+
+/* ---------- actions ---------- */
+function currentSet() { const r = route(); return r[0] === "lists" && r[1] && r[1] !== "new" ? findSet(r[1]) : null; }
+function flashSaved() { const s = document.getElementById("saved"); if (s) { s.textContent = "保存しました"; clearTimeout(flashSaved.t); flashSaved.t = setTimeout(() => { s.textContent = "変更は自動で保存されます"; }, 1400); } }
+function doAdvance(to) {
+  const before = S.clock;
+  const sum = advanceTo(to);
+  ui.flash = sum.changed;
+  render();
+  const parts = [`送信 ${sum.sent}通`, `返信 ${sum.replied}件`, `不達 ${sum.bounced}件`];
+  toast(`<span>${fDT(before)} → <b>${fDT(S.clock)}</b></span><span class="tn">${parts.join("　")}</span>`);
+}
+
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-action]");
+  if (!a) {
+    const row = e.target.closest("[data-href]");
+    if (row && !e.target.closest("a,button,input,select,textarea,label")) go(row.dataset.href);
+    return;
+  }
+  const act = a.dataset.action;
+  const set = currentSet();
+  switch (act) {
+    case "adv": doAdvance(S.clock + Number(a.dataset.ms)); break;
+    case "adv-next": { const t = nextEventTime(); if (t) doAdvance(t); else toast("予定されている送信はありません。下書きの送信リストを開始してください。"); break; }
+    case "reset-ask": ui.modal = { type: "reset" }; renderOverlay(); break;
+    case "reset": try { localStorage.removeItem(STORE_KEY); } catch (err) { /* ignore */ } ui.modal = null; ui.wiz = null; seed(); save(); go("/"); toast("デモを最初の状態に戻しました"); break;
+    case "modal-close": ui.modal = null; renderOverlay(); break;
+    case "start-ask": ui.modal = { type: "start", id: a.dataset.id }; renderOverlay(); break;
+    case "start": {
+      const s = findSet(a.dataset.id);
+      s.status = "running"; s.startedAt = S.clock; s.recipients.forEach((r) => (r.state = "active"));
+      ui.modal = null; ui.prevNow = null;
+      const sum = advanceTo(S.clock); ui.flash = sum.changed;
+      go(`/lists/${s.id}/timeline`);
+      toast(`配信を開始しました。初回メールを順に送ります${sum.sent ? `（${sum.sent}通送信済み）` : ""}`);
+      break;
+    }
+    case "pause": { const s = findSet(a.dataset.id); s.status = "paused"; save(); render(); toast("一時停止しました。再開するまで送信しません"); break; }
+    case "resume": {
+      const s = findSet(a.dataset.id); s.status = "running"; s.resumedAt = S.clock;
+      // 一時停止中に段を追加した場合、送り終えていた宛先にも新しい段を送る
+      s.recipients.forEach((r) => { if (r.state === "completed" && r.sent.length < s.steps.length) r.state = "active"; });
+      const sum = advanceTo(S.clock); ui.flash = sum.changed; render(); toast("再開しました。止まっていた送信から順に送ります"); break;
+    }
+    case "del-ask": ui.modal = { type: "del", id: a.dataset.id }; renderOverlay(); break;
+    case "del": S.sets = S.sets.filter((s) => s.id !== a.dataset.id); ui.modal = null; save(); go("/lists"); toast("送信リストを削除しました"); break;
+    case "rfilter": ui.rf.key = a.dataset.k; render(); break;
+    case "open-step": if (e.target.closest("[data-action=del-step]")) break; ui.activeStep[set.id] = Number(a.dataset.i); render(); break;
+    case "del-step": {
+      e.stopPropagation();
+      const i = Number(a.dataset.i); set.steps.splice(i, 1); ui.activeStep[set.id] = Math.max(0, i - 1); save(); render(); toast(`${stepName(i)}を削除しました`); break;
+    }
+    case "add-step": {
+      const n = set.steps.length, last = set.steps[n - 1], prev = set.steps[n - 2];
+      const gap = prev ? last.offsetDays - prev.offsetDays : 7;
+      const t3 = S.templates.find((t) => t.id === "t2") || S.templates[0];
+      set.steps.push({ id: uid("st"), offsetDays: last.offsetDays + Math.max(1, gap), subject: t3.subject, body: t3.body });
+      ui.activeStep[set.id] = n; save(); render(); toast(`フォロー${n}を追加しました（初回から${set.steps[n].offsetDays}日後）`); break;
+    }
+    case "ins": {
+      const i = a.dataset.i;
+      let el = document.activeElement;
+      if (!el || !["subject", "body"].includes(el.dataset.input) || el.dataset.i !== i) el = ui.lastField && ui.lastField.dataset.i === i && document.body.contains(ui.lastField) ? ui.lastField : document.getElementById(`body-${i}`);
+      const tok = `{${a.dataset.v}}`;
+      const s = el.selectionStart ?? el.value.length, en = el.selectionEnd ?? el.value.length;
+      el.value = el.value.slice(0, s) + tok + el.value.slice(en);
+      el.focus(); el.setSelectionRange(s + tok.length, s + tok.length);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      break;
+    }
+    case "day": {
+      const d = Number(a.dataset.d), w = set.window;
+      if (w.days.includes(d)) { if (w.days.length === 1) { toast("送信する曜日を1つ以上選んでください"); break; } w.days = w.days.filter((x) => x !== d); } else w.days.push(d);
+      save(); render(); break;
+    }
+    case "r-stop": case "r-resume": case "r-reply": {
+      const s = findSet(a.dataset.set), r = s.recipients.find((x) => x.id === a.dataset.r);
+      if (act === "r-stop") { r.state = "stopped"; toast("この宛先へのフォローを止めました"); }
+      else if (act === "r-resume") { r.state = r.sent.length >= s.steps.length ? "completed" : "active"; toast("フォローを再開しました"); }
+      else { r.state = "replied"; r.pending = null; r.events.push({ type: "replied", at: S.clock, step: Math.max(0, r.sent.length - 1), kind: "positive", text: "（電話で返答あり。担当者が手動で記録）" }); toast("返信を記録しました。以降のフォローは送りません"); }
+      save(); render(); break;
+    }
+    case "wsrc": ui.wiz.source = a.dataset.v; render(); break;
+    case "wsample": ui.wiz.source = "paste"; wizLoadText(SAMPLE_CSV, ""); ui.wiz.name = ui.wiz.name || "サンプル送信リスト"; render(); toast("サンプルCSV（14行）を読み込みました"); break;
+    case "wnext": ui.wiz.step++; render(); window.scrollTo(0, 0); break;
+    case "wback": ui.wiz.step--; render(); window.scrollTo(0, 0); break;
+    case "wcreate": {
+      const w = ui.wiz;
+      const rows = wizRows(w).filter((r) => r.ok);
+      const s = newSet({ name: w.name.trim() || `送信リスト ${fD(S.clock)}`, createdAt: S.clock, source: w.fileName ? `CSV取り込み（${w.fileName}）` : "貼り付け" });
+      s.recipients = rows.map((r, i) => newRecipient(r, i));
+      S.sets.unshift(s); ui.wiz = null; save();
+      ui.activeStep[s.id] = 0;
+      go(`/lists/${s.id}/settings`);
+      toast(`${rows.length}件を取り込みました。送る内容と日程を確認して、配信を開始してください`, 5000);
+      break;
+    }
+    case "tpl-new": ui.modal = { type: "tpl" }; renderOverlay(); break;
+    case "tpl-edit": ui.modal = { type: "tpl", id: a.dataset.id }; renderOverlay(); break;
+    case "tpl-del": S.templates = S.templates.filter((t) => t.id !== a.dataset.id); ui.modal = null; save(); render(); toast("テンプレートを削除しました"); break;
+    case "tpl-save": {
+      const name = document.getElementById("t-name").value.trim(), subject = document.getElementById("t-subj").value.trim(), body = document.getElementById("t-body").value;
+      if (!name || !subject) { document.getElementById("m-err").textContent = "名前と件名を入力してください"; break; }
+      if (ui.modal.id) Object.assign(S.templates.find((t) => t.id === ui.modal.id), { name, subject, body });
+      else S.templates.push({ id: uid("t"), name, subject, body });
+      ui.modal = null; save(); render(); toast("テンプレートを保存しました"); break;
+    }
+    case "mem-new": ui.modal = { type: "mem" }; renderOverlay(); break;
+    case "mem-edit": ui.modal = { type: "mem", id: a.dataset.id }; renderOverlay(); break;
+    case "mem-save": {
+      const name = document.getElementById("m-name").value.trim(), email = document.getElementById("m-email").value.trim();
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { document.getElementById("m-err").textContent = "名前と正しいメールアドレスを入力してください"; break; }
+      const role = document.getElementById("m-role").value, sig = document.getElementById("m-sig").value;
+      if (ui.modal.id) {
+        const m = member(ui.modal.id), act2 = document.getElementById("m-active").checked;
+        if (!act2 && S.sets.some((s) => s.senderId === m.id && s.status === "running")) { document.getElementById("m-err").textContent = "配信中の送信リストの送信者になっているため、無効にできません"; break; }
+        Object.assign(m, { name, email, role, sig, active: act2 });
+      } else S.members.push({ id: uid("u"), name, email, role, sig: sig || `――――――――\nサンプル商事株式会社 営業部\n${name}\n${email}`, active: true });
+      ui.modal = null; save(); render(); toast("メンバーを保存しました"); break;
+    }
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (ui.modal) { ui.modal = null; renderOverlay(); return; }
+    const r = route();
+    if (r[0] === "lists" && r[3]) go(`/lists/${r[1]}/recipients`);
+    else if (r[0] === "recipients" && r[2]) go("/recipients");
+  }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches(".step-h")) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener("focusin", (e) => { if (e.target.dataset && ["subject", "body"].includes(e.target.dataset.input)) ui.lastField = e.target; });
+document.addEventListener("input", (e) => {
+  const el = e.target, k = el.dataset.input; if (!k) return;
+  const set = currentSet();
+  if (k === "subject" || k === "body") {
+    const i = Number(el.dataset.i);
+    set.steps[i][k] = el.value; save(); flashSaved();
+    document.getElementById("preview").innerHTML = previewPane(set, i);
+  } else if (k === "rsearch") {
+    ui.rf.q = el.value;
+    const box = document.getElementById("rtable");
+    const r = route();
+    const items = [];
+    if (box.dataset.showset === "1") { for (const s of S.sets) for (const x of s.recipients) items.push({ set: s, r: x }); }
+    else { const s = findSet(r[1]); s.recipients.forEach((x) => items.push({ set: s, r: x })); }
+    box.innerHTML = recipientsTable(items, box.dataset.base, box.dataset.showset === "1", null);
+  } else if (k === "wname") ui.wiz.name = el.value;
+  else if (k === "wtext") {
+    wizLoadText(el.value, "");
+    const w = ui.wiz;
+    document.getElementById("wparsed").innerHTML = w.rows ? `<div class="note">${ic("check")}<div>見出し行を除いて <b class="num">${w.rows.length - 1}</b>行あります。</div></div>` : w.err ? `<div class="err">${esc(w.err)}</div>` : "";
+    document.getElementById("wnext1").disabled = !(w.rows && w.rows.length > 1);
+  }
+});
+document.addEventListener("change", (e) => {
+  const el = e.target, k = el.dataset.change; if (!k) return;
+  const set = currentSet();
+  if (k === "offset") {
+    const i = Number(el.dataset.i), v = Math.round(Number(el.value));
+    const prev = set.steps[i - 1].offsetDays, next = set.steps[i + 1]?.offsetDays;
+    if (!(v > prev) || (next != null && !(v < next)) || v > 90) {
+      ui.stepErr = { i, msg: next != null ? `${prev + 1}〜${next - 1}日の間で指定してください` : `${prev + 1}日以上（90日まで）で指定してください` };
+    } else { set.steps[i].offsetDays = v; ui.stepErr = null; save(); }
+    render();
+  } else if (k === "tpl") {
+    if (!el.value) return;
+    const t = S.templates.find((x) => x.id === el.value), i = Number(el.dataset.i);
+    set.steps[i].subject = t.subject; set.steps[i].body = t.body; save(); render(); toast(`「${t.name}」を読み込みました`);
+  } else if (k === "sender") { set.senderId = el.value; save(); render(); toast(`送信者を${member(el.value).name}に変更しました`); }
+  else if (k === "wstart" || k === "wend") {
+    const v = Number(el.value), w = set.window;
+    const ns = k === "wstart" ? v : w.start, ne = k === "wend" ? v : w.end;
+    if (ns >= ne) { toast("終了時刻は開始時刻より後にしてください"); render(); return; }
+    w.start = ns; w.end = ne; save(); render();
+  } else if (k === "interval") { set.intervalMin = Number(el.value); save(); render(); }
+  else if (k === "pv-r") { ui.previewRid[set.id] = el.value; document.getElementById("preview").innerHTML = previewPane(set, ui.activeStep[set.id] ?? 0); }
+  else if (k === "wmap") { ui.wiz.mapping[Number(el.dataset.ci)] = el.value; render(); }
+  else if (k === "wfile") readFile(el.files[0]);
+});
+function readFile(file) {
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => { wizLoadText(String(fr.result), file.name); if (!ui.wiz.name || /^新しい送信リスト/.test(ui.wiz.name)) ui.wiz.name = file.name.replace(/\.[^.]+$/, ""); render(); };
+  fr.onerror = () => { ui.wiz.err = "ファイルを読み込めませんでした。UTF-8 の CSV か確認してください。"; render(); };
+  fr.readAsText(file, "utf-8");
+}
+document.addEventListener("dragover", (e) => { const d = e.target.closest && e.target.closest("#drop"); if (d) { e.preventDefault(); d.classList.add("over"); } });
+document.addEventListener("dragleave", (e) => { const d = e.target.closest && e.target.closest("#drop"); if (d) d.classList.remove("over"); });
+document.addEventListener("drop", (e) => { const d = e.target.closest && e.target.closest("#drop"); if (d) { e.preventDefault(); readFile(e.dataTransfer.files[0]); } });
+
+load();
+render();
+</script>
+</body>
+</html>
